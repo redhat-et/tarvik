@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Demos — DocsClaw</title>
-  <meta name="description" content="Ready-made agent configurations for DocsClaw. Research assistant, document reviewer, HR summarizer, and more.">
+  <title>Demos — Tarvik</title>
+  <meta name="description" content="Ready-made agent configurations for Tarvik. Research assistant, document reviewer, HR summarizer, and more.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -175,15 +175,15 @@
 <body>
 
   <nav>
-    <a href="index.html" class="logo">DocsClaw</a>
+    <a href="index.html" class="logo">Tarvik</a>
     <a href="getting-started.html">Get Started</a>
     <a href="demos.html">Demos</a>
-    <a href="https://github.com/redhat-et/docsclaw">GitHub</a>
+    <a href="https://github.com/redhat-et/tarvik">GitHub</a>
   </nav>
 
   <div class="content">
     <h1>Demo <span class="accent">Scenarios</span></h1>
-    <p class="lead">Ready-made agent configurations you can run immediately. Each demo is a config directory with a system prompt, agent card, and tool settings.</p>
+    <p class="lead">Ready-made agent configurations you can run immediately. Each demo is a config directory with a system prompt, agent card and tool settings. Same binary, different job: swap the directory to move from research to compliance to HR.</p>
 
     <div class="demos">
 
@@ -197,8 +197,8 @@
           <span class="tool-tag">read_file</span>
           <span class="tool-tag">write_file</span>
         </div>
-        <pre>docsclaw serve --config-dir testdata/standalone</pre>
-        <a href="https://github.com/redhat-et/docsclaw/tree/main/testdata/standalone" class="source-link">View config &rarr;</a>
+        <pre>tarvik serve --config-dir testdata/standalone</pre>
+        <a href="https://github.com/redhat-et/tarvik/tree/main/testdata/standalone" class="source-link">View config &rarr;</a>
       </div>
 
       <div class="demo-card">
@@ -212,8 +212,8 @@
           <span class="tool-tag">write_file</span>
           <span class="tool-tag">fetch_document</span>
         </div>
-        <pre>docsclaw serve --config-dir testdata/research-agent</pre>
-        <a href="https://github.com/redhat-et/docsclaw/tree/main/testdata/research-agent" class="source-link">View config &rarr;</a>
+        <pre>tarvik serve --config-dir testdata/research-agent</pre>
+        <a href="https://github.com/redhat-et/tarvik/tree/main/testdata/research-agent" class="source-link">View config &rarr;</a>
       </div>
 
       <div class="demo-card">
@@ -223,8 +223,8 @@
         <div class="tools">
           <span class="tool-tag">fetch_document</span>
         </div>
-        <pre>docsclaw serve --config-dir testdata/reviewer-ops</pre>
-        <a href="https://github.com/redhat-et/docsclaw/tree/main/testdata/reviewer-ops" class="source-link">View config &rarr;</a>
+        <pre>tarvik serve --config-dir testdata/reviewer-ops</pre>
+        <a href="https://github.com/redhat-et/tarvik/tree/main/testdata/reviewer-ops" class="source-link">View config &rarr;</a>
       </div>
 
       <div class="demo-card">
@@ -234,15 +234,15 @@
         <div class="tools">
           <span class="tool-tag">fetch_document</span>
         </div>
-        <pre>docsclaw serve --config-dir testdata/summarizer-hr</pre>
-        <a href="https://github.com/redhat-et/docsclaw/tree/main/testdata/summarizer-hr" class="source-link">View config &rarr;</a>
+        <pre>tarvik serve --config-dir testdata/summarizer-hr</pre>
+        <a href="https://github.com/redhat-et/tarvik/tree/main/testdata/summarizer-hr" class="source-link">View config &rarr;</a>
       </div>
 
     </div>
 
     <div style="margin-top: 48px;">
       <h2 style="font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; margin-bottom: 16px;">OpenShift <span class="accent">Deployment</span></h2>
-      <p style="color: var(--text-secondary); max-width: 640px; margin-bottom: 16px;">Demo Kubernetes manifests for deploying agents on OpenShift are available in the <a href="https://github.com/redhat-et/docsclaw/tree/main/docs/demo">docs/demo</a> directory, including:</p>
+      <p style="color: var(--text-secondary); max-width: 640px; margin-bottom: 16px;">Demo Kubernetes manifests for deploying agents on OpenShift are available in the <a href="https://github.com/redhat-et/tarvik/tree/main/docs/demo">docs/demo</a> directory, including:</p>
       <ul style="color: var(--text-secondary); padding-left: 20px; line-height: 2;">
         <li>Executive assistant agent deployment</li>
         <li>HR analyst agent deployment</li>
@@ -257,8 +257,8 @@
     <div class="links">
       <a href="index.html">Home</a>
       <a href="getting-started.html">Get Started</a>
-      <a href="https://github.com/redhat-et/docsclaw">GitHub</a>
-      <a href="https://github.com/redhat-et/docsclaw/releases">Releases</a>
+      <a href="https://github.com/redhat-et/tarvik">GitHub</a>
+      <a href="https://github.com/redhat-et/tarvik/releases">Releases</a>
     </div>
   </footer>
 
