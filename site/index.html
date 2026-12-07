@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DocsClaw — Lightweight Agentic Runtime for OpenShift</title>
-  <meta name="description" content="A lightweight, A2A-compatible agentic runtime for OpenShift. Deploy AI agents with a system prompt, agent card, and tool config — no code changes needed.">
+  <title>Tarvik — The Lean Agent Runtime for Business Tasks</title>
+  <meta name="description" content="Tarvik is a lean, secure agent runtime: one Go binary turns any LLM into a tool-using, A2A-compatible agent for finance, HR, marketing and other business tasks. Configuration, not code.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -85,6 +85,33 @@
       margin-bottom: 32px;
     }
     .accent { color: var(--accent); }
+    .wordmark {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 20px;
+    }
+    .wordmark::after { content: '.'; color: var(--accent); }
+    .name-note {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin: -16px 0 32px;
+    }
+    .pillar {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .section-lead {
+      color: var(--text-secondary);
+      max-width: 720px;
+      margin: -16px 0 32px;
+    }
 
     /* === INSTALL === */
     .install-block {
@@ -306,77 +333,119 @@
 
   <!-- HERO -->
   <div class="hero">
-    <div class="hero-label">docsclaw &middot; v0.3.0</div>
-    <h1>Lightweight <span class="accent">Agentic Runtime</span> for OpenShift</h1>
-    <p class="subtitle">Deploy AI agents with a system prompt, agent card, and tool config &mdash; no code changes needed. A2A-compatible, multi-provider, ~10&nbsp;MiB per pod.</p>
+    <div class="wordmark">Tarvik</div>
+    <div class="hero-label">v0.21 &middot; Apache 2.0 &middot; Red Hat Office of the CTO</div>
+    <h1>The <span class="accent">lean agent runtime</span> for business tasks</h1>
+    <p class="subtitle">One Go binary turns any LLM into a tool-using, A2A-compatible agent. Give it a system prompt and a few skills, and it reviews invoices, screens resumes or drafts campaign briefs. No Python or Node runtime, about 10&nbsp;MiB per pod.</p>
+    <p class="name-note"><em>Tarvik</em> is Estonian for the implement you need for a job: a tool, not a persona.</p>
 
     <div class="install-block">
       <span class="prompt">$</span>
-      <code id="install-cmd">brew install pavelanni/tap/docsclaw</code>
+      <code id="install-cmd">brew install pavelanni/tap/tarvik</code>
       <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('install-cmd').textContent);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
     </div>
 
     <div class="buttons">
-      <a href="https://github.com/redhat-et/docsclaw" class="btn btn-primary">GitHub</a>
+      <a href="https://github.com/redhat-et/tarvik" class="btn btn-primary">GitHub</a>
       <a href="getting-started.html" class="btn btn-outline">Get Started</a>
       <a href="demos.html" class="btn btn-outline">Demos</a>
       <a href="#presentations" class="btn btn-outline">Presentations</a>
     </div>
 
     <div class="tags">
-      <span class="tag tag-accent">A2A Protocol</span>
+      <span class="tag tag-accent">Lean</span>
+      <span class="tag tag-accent">Efficient</span>
+      <span class="tag tag-accent">Secure</span>
+      <span class="tag">A2A Protocol</span>
       <span class="tag">OpenShift</span>
-      <span class="tag">Multi-Provider LLM</span>
-      <span class="tag">Tool Use</span>
-      <span class="tag">Session Management</span>
+      <span class="tag">Any LLM</span>
     </div>
   </div>
 
   <!-- WHY -->
   <section>
-    <h2>Why <span class="accent">DocsClaw</span>?</h2>
+    <h2>Why <span class="accent">Tarvik</span>?</h2>
     <div class="stats">
       <div class="stat">
         <div class="stat-value">~10 MiB</div>
         <div class="stat-label">per pod</div>
       </div>
       <div class="stat">
-        <div class="stat-value">A2A</div>
-        <div class="stat-label">protocol native</div>
+        <div class="stat-value">1</div>
+        <div class="stat-label">static Go binary</div>
       </div>
       <div class="stat">
-        <div class="stat-value">Zero</div>
-        <div class="stat-label">code changes</div>
+        <div class="stat-value">0</div>
+        <div class="stat-label">Python or Node runtimes</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">0</div>
+        <div class="stat-label">lines of code per agent</div>
       </div>
     </div>
     <div class="features">
       <div class="feature-card">
-        <h3>Lightweight Go Binary</h3>
-        <p>Single static binary, ~10 MiB per pod on OpenShift. No Python or TypeScript runtime, no heavy dependencies. Starts in milliseconds.</p>
+        <div class="pillar">Lean</div>
+        <h3>One Small Binary</h3>
+        <p>A single static Go binary on a scratch image. No interpreter, no package tree, no sidecar framework. Starts in milliseconds and fits where heavier agent platforms don't.</p>
       </div>
       <div class="feature-card">
-        <h3>A2A Protocol Native</h3>
-        <p>Built on the <a href="https://a2a-protocol.org">Agent-to-Agent protocol</a>. Agents discover, delegate, and orchestrate work with any A2A-compatible agent.</p>
+        <div class="pillar">Lean</div>
+        <h3>Configuration, Not Code</h3>
+        <p>An agent is a directory: system prompt, agent card, tool settings and skills. Mount it from a ConfigMap and change the agent's job without a rebuild.</p>
       </div>
       <div class="feature-card">
-        <h3>ConfigMap Personality</h3>
-        <p>Agent behavior defined by a config directory: system prompt, agent card, tool config. Change personality by swapping a ConfigMap &mdash; no rebuild needed.</p>
+        <div class="pillar">Efficient</div>
+        <h3>Parallel Tool Loop</h3>
+        <p>Tool calls run concurrently in goroutines. Shell, files, web fetch, document service, RAG search and any MCP server, behind one registry with before/after hooks.</p>
       </div>
       <div class="feature-card">
-        <h3>OCI Skill Images</h3>
-        <p>Mount skills securely into the agent container from OCI images via <a href="https://skillimage.dev">skillimage.dev</a>. Sigstore-signed, versioned, and delivered as Kubernetes image volumes.</p>
+        <div class="pillar">Efficient</div>
+        <h3>Any LLM Provider</h3>
+        <p>Anthropic, OpenAI and any OpenAI-compatible endpoint: vLLM, LiteLLM, Ollama, OpenShift AI. Switch models with a config change; token usage is tracked.</p>
       </div>
       <div class="feature-card">
-        <h3>Multi-Provider LLM</h3>
-        <p>Anthropic, OpenAI, and any OpenAI-compatible API (LiteLLM, vLLM, Ollama). Switch providers with a config change. Token usage tracking built in.</p>
+        <div class="pillar">Efficient</div>
+        <h3>Skills on Demand</h3>
+        <p>Skills load only when a task needs them. Ship them as OCI images via <a href="https://skillimage.dev">skillimage.dev</a>, versioned and signed, and mount them as Kubernetes image volumes.</p>
       </div>
       <div class="feature-card">
-        <h3>Tool-Use Agentic Loop</h3>
-        <p>Parallel tool execution via goroutines. Shell commands, file operations, web fetch, document service. Extensible tool registry with before/after hooks.</p>
+        <div class="pillar">Secure</div>
+        <h3>Least Privilege by Default</h3>
+        <p>Tools are allowlisted per agent and an empty list enables none. File access is confined to a validated workspace. Inbound authentication keys sessions to verified identity.</p>
       </div>
       <div class="feature-card">
-        <h3>Server-Side Sessions</h3>
-        <p>Multi-turn conversations with in-memory session management. The server maintains conversation history &mdash; no client-side state needed.</p>
+        <div class="pillar">Secure</div>
+        <h3>Standard Protocols</h3>
+        <p>Speaks the <a href="https://a2a-protocol.org">Agent-to-Agent protocol</a> for discovery and delegation, and exposes an OpenAI-compatible API for chat front ends.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUSINESS -->
+  <section>
+    <h2>Built for <span class="accent">Business Tasks</span></h2>
+    <p class="section-lead">Not only documents. The same binary becomes a finance, HR or marketing assistant: write the job down as a skill, a folder of instructions and checklists, and point the agent at it.</p>
+    <div class="features">
+      <div class="feature-card">
+        <div class="pillar">Finance</div>
+        <h3>Policy Checks</h3>
+        <p>Audit expense reports, invoices or purchase requests against a checklist and flag what needs a human look. Starting point: the <code>checklist-auditor</code> example skill.</p>
+      </div>
+      <div class="feature-card">
+        <div class="pillar">HR</div>
+        <h3>Screening and Summaries</h3>
+        <p>Screen resumes against a job description and summarize policy updates into decisions and action items. Starting points: the <code>resume-screener</code> skill and the HR summarizer demo.</p>
+      </div>
+      <div class="feature-card">
+        <div class="pillar">Marketing</div>
+        <h3>Briefs and Brand Review</h3>
+        <p>Draft campaign briefs and check copy against brand and legal guidelines. Encode the guidelines as a skill; the agent applies them consistently on every draft.</p>
+      </div>
+      <div class="feature-card">
+        <div class="pillar">Compliance</div>
+        <h3>Compare and Review</h3>
+        <p>Compare a document against the policy it must follow and report the gaps. Starting point: the <code>policy-comparator</code> example skill.</p>
       </div>
     </div>
   </section>
@@ -386,21 +455,19 @@
     <h2>Quick <span class="accent">Start</span></h2>
     <div class="code-section">
       <div class="code-block">
-        <span class="comment"># Build from source</span><br>
-        <span class="cmd">$ make build</span><br><br>
+        <span class="comment"># Install</span><br>
+        <span class="cmd">$ brew install pavelanni/tap/tarvik</span><br><br>
 
-        <span class="comment"># Start the agent server</span><br>
-        <span class="cmd">$ LLM_API_KEY=sk-...</span> bin/docsclaw serve \<br>
-        &nbsp;&nbsp;--config-dir testdata/standalone \<br>
-        &nbsp;&nbsp;--listen-plain-http<br>
+        <span class="comment"># Start an agent from a config directory</span><br>
+        <span class="cmd">$ LLM_API_KEY=sk-...</span> tarvik serve --config-dir testdata/standalone<br>
         <span class="output">INFO Listening addr=0.0.0.0:8000</span><br><br>
 
-        <span class="comment"># Chat with the agent</span><br>
-        <span class="cmd">$ bin/docsclaw chat</span> --agent-url http://localhost:8000/a2a<br><br>
-
-        <span class="comment"># Or use the A2A CLI</span><br>
+        <span class="comment"># Talk to it over A2A</span><br>
         <span class="cmd">$ a2a discover</span> http://localhost:8000<br>
-        <span class="cmd">$ a2a send</span> http://localhost:8000 "What is a transistor?"
+        <span class="cmd">$ a2a send</span> http://localhost:8000 "What can you help me with?"<br><br>
+
+        <span class="comment"># Or run one prompt locally, no server</span><br>
+        <span class="cmd">$ tarvik ask</span> --config-dir testdata/standalone "What is a transistor?"
       </div>
     </div>
   </section>
@@ -409,20 +476,21 @@
   <section>
     <h2>How It <span class="accent">Works</span></h2>
     <div style="max-width: 800px;">
-      <p style="color: var(--text-secondary); margin-bottom: 24px;">DocsClaw is a universal agent harness. You provide the personality via configuration files; it provides the runtime, protocol handling, and tool execution.</p>
+      <p style="color: var(--text-secondary); margin-bottom: 24px;">Tarvik is a universal agent harness. You describe the job in configuration files; it provides the runtime, protocol handling and tool execution.</p>
       <div class="features" style="grid-template-columns: 1fr 1fr;">
         <div class="feature-card">
           <h3>You Provide</h3>
-          <p><code>system-prompt.txt</code> &mdash; agent personality<br>
+          <p><code>system-prompt.txt</code> &mdash; the agent's role<br>
           <code>agent-card.json</code> &mdash; A2A discovery metadata<br>
-          <code>agent-config.yaml</code> &mdash; tools and loop settings</p>
+          <code>agent-config.yaml</code> &mdash; tools and loop settings<br>
+          <code>skills/</code> &mdash; task know-how</p>
         </div>
         <div class="feature-card">
-          <h3>DocsClaw Provides</h3>
-          <p>A2A protocol server<br>
+          <h3>Tarvik Provides</h3>
+          <p>A2A and OpenAI-compatible servers<br>
           LLM provider abstraction<br>
           Agentic tool-use loop<br>
-          Session management<br>
+          Sessions (in-memory or SQLite)<br>
           Metrics and logging</p>
         </div>
       </div>
@@ -433,10 +501,10 @@
   <section id="presentations">
     <h2><span class="accent">Presentations</span></h2>
     <div class="presentations">
-      <a href="slides/docsclaw-intro.html" class="pres-card">
-        <h3>Introducing DocsClaw</h3>
-        <p>Lightweight agentic runtime: architecture, deployment, and roadmap for enterprise AI agents on OpenShift.</p>
-        <div class="pres-meta">Slide deck &middot; April 2026</div>
+      <a href="slides/tarvik-intro.html" class="pres-card">
+        <h3>Introducing Tarvik</h3>
+        <p>The lean agent runtime: architecture, deployment and roadmap for enterprise AI agents on OpenShift.</p>
+        <div class="pres-meta">Slide deck</div>
       </a>
     </div>
   </section>
@@ -445,10 +513,10 @@
   <footer>
     <div class="copyright">Pavel Anni &middot; Office of CTO &middot; Red Hat</div>
     <div class="links">
-      <a href="https://github.com/redhat-et/docsclaw">GitHub</a>
+      <a href="https://github.com/redhat-et/tarvik">GitHub</a>
       <a href="getting-started.html">Get Started</a>
       <a href="demos.html">Demos</a>
-      <a href="https://github.com/redhat-et/docsclaw/releases">Releases</a>
+      <a href="https://github.com/redhat-et/tarvik/releases">Releases</a>
     </div>
   </footer>
 
