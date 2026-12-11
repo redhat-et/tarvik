@@ -29,6 +29,7 @@ oci-layout/
 # Scratch notes (not committed)
 scratch/
 demo/batch/dashboard/dashboard
+demo/batch/dashboard/tarvik-dashboard
 
 # Built binaries
 /skill-puller
