@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
-	"github.com/redhat-et/docsclaw/internal/skillpuller/source"
+	"github.com/redhat-et/tarvik/internal/egress"
+	"github.com/redhat-et/tarvik/internal/skillpuller/source"
 )
 
 type Server struct {

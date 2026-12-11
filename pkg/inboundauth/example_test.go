@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/inboundauth"
+	"github.com/redhat-et/tarvik/pkg/inboundauth"
 )
 
 // ExampleMiddleware wraps a mux so every request must carry a verified token.
@@ -45,7 +45,7 @@ func TestNoInternalImports(t *testing.T) {
 	if err != nil {
 		t.Fatalf("go list -deps: %v", err)
 	}
-	const internalPrefix = "github.com/redhat-et/docsclaw/internal/"
+	const internalPrefix = "github.com/redhat-et/tarvik/internal/"
 	for _, imp := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		if strings.HasPrefix(imp, internalPrefix) {
 			t.Errorf("pkg/inboundauth depends on %s", imp)

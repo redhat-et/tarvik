@@ -10,8 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // askRuntimeOptions lets tests inject a provider and capture logs.

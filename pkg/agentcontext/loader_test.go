@@ -188,12 +188,12 @@ func TestLoaderNonexistentDir(t *testing.T) {
 
 func TestResolveProfileDefaults(t *testing.T) {
 	p, ok := ResolveProfile("")
-	if ok || p.Name != DefaultProfiles[ProfileDocsclaw].Name {
-		t.Fatal("empty profile should resolve to docsclaw with ok=false")
+	if ok || p.Name != DefaultProfiles[ProfileTarvik].Name {
+		t.Fatal("empty profile should resolve to tarvik with ok=false")
 	}
 	p, ok = ResolveProfile("unknown")
-	if ok || p.Name != DefaultProfiles[ProfileDocsclaw].Name {
-		t.Fatal("unknown profile should resolve to docsclaw with ok=false")
+	if ok || p.Name != DefaultProfiles[ProfileTarvik].Name {
+		t.Fatal("unknown profile should resolve to tarvik with ok=false")
 	}
 }
 

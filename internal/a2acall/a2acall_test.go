@@ -15,10 +15,10 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 
-	"github.com/redhat-et/docsclaw/internal/bridge"
-	"github.com/redhat-et/docsclaw/internal/egress"
-	"github.com/redhat-et/docsclaw/pkg/inboundauth"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/internal/bridge"
+	"github.com/redhat-et/tarvik/internal/egress"
+	"github.com/redhat-et/tarvik/pkg/inboundauth"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 type scriptedExecutor struct {

@@ -27,7 +27,7 @@ var skillDeleteCmd = &cobra.Command{
 			if err != nil {
 				return fmt.Errorf("get home dir: %w", err)
 			}
-			dir = filepath.Join(home, ".docsclaw", "skills")
+			dir = filepath.Join(home, ".tarvik", "skills")
 		}
 
 		skillPath := filepath.Join(dir, name)
@@ -55,5 +55,5 @@ var skillDeleteCmd = &cobra.Command{
 
 func init() {
 	skillCmd.AddCommand(skillDeleteCmd)
-	skillDeleteCmd.Flags().String("dir", "", "Skills directory (default: ~/.docsclaw/skills/)")
+	skillDeleteCmd.Flags().String("dir", "", "Skills directory (default: ~/.tarvik/skills/)")
 }

@@ -21,7 +21,7 @@ const (
 	ComponentSummarizer  Component = "SUMMARIZER"
 	ComponentReviewer    Component = "REVIEWER"
 	ComponentCredGateway Component = "CRED-GATEWAY"
-	ComponentAgent       Component = "DOCSCLAW"
+	ComponentAgent       Component = "TARVIK"
 )
 
 // ANSI color codes
@@ -155,14 +155,14 @@ type Logger struct {
 //   - Non-TTY (K8s pod, pipe): structured JSON for log aggregation
 //
 // Override with LOG_FORMAT=json or LOG_FORMAT=text to force a format.
-// NO_COLOR disables color in text mode. DOCSCLAW_LOG_FORMAT is
+// NO_COLOR disables color in text mode. TARVIK_LOG_FORMAT is
 // accepted as an alias for LOG_FORMAT.
 func New(component Component) *Logger {
 	var handler slog.Handler
 
 	format := os.Getenv("LOG_FORMAT")
 	if format == "" {
-		format = os.Getenv("DOCSCLAW_LOG_FORMAT")
+		format = os.Getenv("TARVIK_LOG_FORMAT")
 	}
 
 	useJSON := format == "json"

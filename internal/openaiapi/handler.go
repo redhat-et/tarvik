@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/a2aproject/a2a-go/v2/a2a"
-	"github.com/redhat-et/docsclaw/pkg/llm"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // Handler serves the OpenAI-compatible Chat Completions API.
@@ -49,7 +49,7 @@ func (h *Handler) ChatCompletion(w http.ResponseWriter, r *http.Request) {
 	msgs, systemPrompt := ConvertMessages(req.Messages, h.SystemPrompt)
 
 	id := GenerateID()
-	model := "docsclaw"
+	model := "tarvik"
 	if h.Provider != nil {
 		model = h.Provider.Model()
 	}
@@ -113,7 +113,7 @@ func (h *Handler) streamCompletion(w http.ResponseWriter,
 
 // Models handles GET /v1/models.
 func (h *Handler) Models(w http.ResponseWriter, _ *http.Request) {
-	model := "docsclaw"
+	model := "tarvik"
 	description := fmt.Sprintf("Agent %q", h.AgentName)
 	if h.Provider != nil {
 		description += fmt.Sprintf(" backed by %s", h.Provider.Model())
@@ -126,7 +126,7 @@ func (h *Handler) Models(w http.ResponseWriter, _ *http.Request) {
 				ID:          model,
 				Object:      "model",
 				Created:     time.Now().Unix(),
-				OwnedBy:     "docsclaw",
+				OwnedBy:     "tarvik",
 				Description: description,
 			},
 		},

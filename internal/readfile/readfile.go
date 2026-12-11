@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/redhat-et/docsclaw/internal/workspace"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/internal/workspace"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 type readFileTool struct {

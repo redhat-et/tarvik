@@ -1,4 +1,4 @@
-apiVersion: docsclaw.io/v1alpha1
+apiVersion: tarvik.io/v1alpha1
 kind: ToolCatalog
 metadata:
   name: test-catalog

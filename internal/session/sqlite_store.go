@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 	_ "modernc.org/sqlite"
 )
 

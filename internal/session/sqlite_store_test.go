@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 func TestSQLiteStoreFileModes(t *testing.T) {

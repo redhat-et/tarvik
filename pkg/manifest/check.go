@@ -1,8 +1,8 @@
 package manifest
 
 import (
-	"github.com/redhat-et/docsclaw/pkg/catalog"
-	skillcard "github.com/redhat-et/docsclaw/pkg/skills/card"
+	"github.com/redhat-et/tarvik/pkg/catalog"
+	skillcard "github.com/redhat-et/tarvik/pkg/skills/card"
 )
 
 type SkillCheck struct {

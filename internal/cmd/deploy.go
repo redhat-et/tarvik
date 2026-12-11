@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/redhat-et/docsclaw/pkg/manifest"
+	"github.com/redhat-et/tarvik/pkg/manifest"
 )
 
 var deployCmd = &cobra.Command{
@@ -19,9 +19,9 @@ Reads an agent manifest, resolves secrets from --secret flags or environment
 variables, and outputs K8s manifests ready for deployment.
 
 Examples:
-  docsclaw deploy --manifest agent-manifest.yaml --secret API_KEY=xyz | oc apply -f -
-  docsclaw deploy --manifest agent-manifest.yaml --output ./deploy
-  export API_KEY=xyz && docsclaw deploy --manifest agent-manifest.yaml
+  tarvik deploy --manifest agent-manifest.yaml --secret API_KEY=xyz | oc apply -f -
+  tarvik deploy --manifest agent-manifest.yaml --output ./deploy
+  export API_KEY=xyz && tarvik deploy --manifest agent-manifest.yaml
 `,
 	RunE: runDeploy,
 }

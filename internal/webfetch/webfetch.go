@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/internal/egress"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // WebFetchConfig holds configuration for the web fetch tool.

@@ -7,8 +7,8 @@ func TestLoadDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadDefault() error: %v", err)
 	}
-	if cat.Metadata.Name != "docsclaw-default" {
-		t.Errorf("name = %q, want docsclaw-default", cat.Metadata.Name)
+	if cat.Metadata.Name != "tarvik-default" {
+		t.Errorf("name = %q, want tarvik-default", cat.Metadata.Name)
 	}
 	if _, ok := cat.Tools["curl"]; !ok {
 		t.Error("curl not in default catalog")

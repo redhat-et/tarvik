@@ -40,10 +40,10 @@ func Validate(sc SkillCard) error {
 	switch sc.APIVersion {
 	case "":
 		return fmt.Errorf("apiVersion is required")
-	case "docsclaw.io/v1alpha1":
+	case "tarvik.io/v1alpha1":
 		// supported
 	default:
-		return fmt.Errorf("unsupported apiVersion %q (expected docsclaw.io/v1alpha1)", sc.APIVersion)
+		return fmt.Errorf("unsupported apiVersion %q (expected tarvik.io/v1alpha1)", sc.APIVersion)
 	}
 
 	if sc.Kind != "SkillCard" {

@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
-	"github.com/redhat-et/docsclaw/internal/config"
+	"github.com/redhat-et/tarvik/internal/config"
 )
 
 // usageError marks a command-line usage mistake so Execute can map it to
@@ -26,8 +26,8 @@ var (
 )
 
 var rootCmd = &cobra.Command{
-	Use:     "docsclaw",
-	Short:   "DocsClaw Agent Runtime",
+	Use:     "tarvik",
+	Short:   "Tarvik Agent Runtime",
 	Long:    "Universal AI agent runtime with ConfigMap-driven personality.",
 	Version: version,
 }
@@ -54,7 +54,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "",
 		"config file (default is ./config.yaml)")
 
-	v = config.InitViper("docsclaw")
+	v = config.InitViper("tarvik")
 	config.BindFlags(rootCmd, v)
 }
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/rag"
+	"github.com/redhat-et/tarvik/pkg/rag"
 )
 
 type mockRAGClient struct {
@@ -36,7 +36,7 @@ func TestRAGSearchToolName(t *testing.T) {
 func TestRAGSearchToolExecute(t *testing.T) {
 	client := &mockRAGClient{
 		chunks: []rag.Chunk{
-			{ID: "1", Text: "DocsClaw is a lightweight agent runtime.", Score: 0.91},
+			{ID: "1", Text: "Tarvik is a lightweight agent runtime.", Score: 0.91},
 			{ID: "2", Text: "A2A defines agent communication.", Score: 0.87},
 		},
 	}
@@ -54,7 +54,7 @@ func TestRAGSearchToolExecute(t *testing.T) {
 	if !strings.Contains(result.Output, "0.91") {
 		t.Error("output missing score")
 	}
-	if !strings.Contains(result.Output, "DocsClaw is a lightweight agent runtime.") {
+	if !strings.Contains(result.Output, "Tarvik is a lightweight agent runtime.") {
 		t.Error("output missing chunk text")
 	}
 }

@@ -1,7 +1,7 @@
-apiVersion: docsclaw.io/v1alpha1
+apiVersion: tarvik.io/v1alpha1
 kind: ToolCatalog
 metadata:
-  name: docsclaw-default
+  name: tarvik-default
   version: 1.0.0
 tiers:
   core:

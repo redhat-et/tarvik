@@ -2,7 +2,7 @@ package telemetry
 
 import "go.opentelemetry.io/otel/attribute"
 
-// Span attribute keys for DocsClaw traces.
+// Span attribute keys for Tarvik traces.
 // Grouped by domain; prefixed to avoid collision with OTel semconv.
 
 // LLM attributes (on "llm.call" and iteration spans).

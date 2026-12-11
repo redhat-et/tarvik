@@ -46,7 +46,7 @@ func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error
 
 	saName := m.Spec.Deploy.ServiceAccount
 	if saName == "" {
-		saName = "docsclaw-agent"
+		saName = "tarvik-agent"
 	}
 
 	deployData := struct {
@@ -292,7 +292,7 @@ kind: ServiceAccount
 metadata:
   name: {{.Name}}
   labels:
-    app: docsclaw
+    app: tarvik
 `))
 
 var secretTemplate = template.Must(template.New("secret").Parse(`apiVersion: v1

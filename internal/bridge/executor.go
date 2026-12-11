@@ -12,11 +12,11 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/redhat-et/docsclaw/internal/logger"
-	"github.com/redhat-et/docsclaw/internal/session"
-	"github.com/redhat-et/docsclaw/internal/telemetry"
-	"github.com/redhat-et/docsclaw/pkg/inboundauth"
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/internal/logger"
+	"github.com/redhat-et/tarvik/internal/session"
+	"github.com/redhat-et/tarvik/internal/telemetry"
+	"github.com/redhat-et/tarvik/pkg/inboundauth"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 // MessageProcessor processes a conversation with an LLM.

@@ -36,7 +36,7 @@ func TestParseInvalid(t *testing.T) {
 
 func TestValidate_MissingName(t *testing.T) {
 	m := AgentManifest{
-		APIVersion: "docsclaw.io/v1alpha1",
+		APIVersion: "tarvik.io/v1alpha1",
 		Kind:       "AgentManifest",
 		Spec: ManifestSpec{
 			Base:   BaseImage{Image: "some-image"},
@@ -52,7 +52,7 @@ func TestValidate_MissingName(t *testing.T) {
 
 func TestValidate_MissingBaseImage(t *testing.T) {
 	m := AgentManifest{
-		APIVersion: "docsclaw.io/v1alpha1",
+		APIVersion: "tarvik.io/v1alpha1",
 		Kind:       "AgentManifest",
 		Metadata:   ManifestMeta{Name: "test"},
 		Spec: ManifestSpec{
@@ -68,7 +68,7 @@ func TestValidate_MissingBaseImage(t *testing.T) {
 
 func TestValidate_MissingPrompt(t *testing.T) {
 	m := AgentManifest{
-		APIVersion: "docsclaw.io/v1alpha1",
+		APIVersion: "tarvik.io/v1alpha1",
 		Kind:       "AgentManifest",
 		Metadata:   ManifestMeta{Name: "test"},
 		Spec: ManifestSpec{

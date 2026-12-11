@@ -598,8 +598,8 @@ func buildDeploymentJSON(name, namespace, configMap string, llmTimeout int) map[
 				"spec": map[string]any{
 					"securityContext": map[string]any{"runAsNonRoot": true},
 					"containers": []map[string]any{{
-						"name":  "docsclaw",
-						"image": "ghcr.io/redhat-et/docsclaw:latest",
+						"name":  "tarvik",
+						"image": "ghcr.io/redhat-et/tarvik:latest",
 						"args":  args,
 						"ports": []map[string]any{
 							{"containerPort": 8000, "name": "http"},

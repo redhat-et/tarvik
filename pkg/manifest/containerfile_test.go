@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/catalog"
+	"github.com/redhat-et/tarvik/pkg/catalog"
 )
 
 func TestGenerateContainerfile_HardenedImage(t *testing.T) {
@@ -27,17 +27,17 @@ func TestGenerateContainerfile_HardenedImage(t *testing.T) {
 
 	checks := []string{
 		"FROM registry.access.redhat.com/hi/go:latest AS builder",
-		"go build -o /docsclaw ./cmd/docsclaw",
+		"go build -o /tarvik ./cmd/tarvik",
 		"FROM registry.access.redhat.com/hi/core-runtime:latest",
-		"io.docsclaw.tools/installed",
+		"io.tarvik.tools/installed",
 		"curl,git,jq",
 		"--mount=type=bind,from=registry.access.redhat.com/hi/core-runtime:latest-builder",
 		"/builder/usr/bin/dnf install -y",
 		"curl git jq",
 		"USER 65532",
-		"COPY --from=builder /docsclaw /app/docsclaw",
-		"COPY tools.json /etc/docsclaw/tools.json",
-		"mkdir -p /etc/docsclaw",
+		"COPY --from=builder /tarvik /app/tarvik",
+		"COPY tools.json /etc/tarvik/tools.json",
+		"mkdir -p /etc/tarvik",
 	}
 	for _, want := range checks {
 		if !strings.Contains(out, want) {
@@ -64,10 +64,10 @@ func TestGenerateContainerfile_Labels(t *testing.T) {
 		t.Fatalf("GenerateContainerfile() error: %v", err)
 	}
 
-	if !strings.Contains(out, `io.docsclaw.tools/tier="runtime"`) {
+	if !strings.Contains(out, `io.tarvik.tools/tier="runtime"`) {
 		t.Error("missing tier label for runtime")
 	}
-	if !strings.Contains(out, `io.docsclaw.tools/agent-name="my-agent"`) {
+	if !strings.Contains(out, `io.tarvik.tools/agent-name="my-agent"`) {
 		t.Error("missing agent-name label")
 	}
 }
@@ -92,10 +92,10 @@ func TestGenerateContainerfile_CoreOnlyNoBuilder(t *testing.T) {
 	if !strings.Contains(out, "FROM registry.access.redhat.com/hi/core-runtime:latest") {
 		t.Error("missing FROM line")
 	}
-	if !strings.Contains(out, "COPY tools.json /etc/docsclaw/tools.json") {
+	if !strings.Contains(out, "COPY tools.json /etc/tarvik/tools.json") {
 		t.Error("missing tools.json COPY even without builder")
 	}
-	if !strings.Contains(out, "mkdir -p /etc/docsclaw") {
-		t.Error("missing /etc/docsclaw mkdir even without builder")
+	if !strings.Contains(out, "mkdir -p /etc/tarvik") {
+		t.Error("missing /etc/tarvik mkdir even without builder")
 	}
 }

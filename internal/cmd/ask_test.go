@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 func clearLLMEnv(t *testing.T) {

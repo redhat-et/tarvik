@@ -98,7 +98,7 @@ func TestDiscoverWithSkillCard(t *testing.T) {
 	}
 
 	// Write skill.yaml with richer metadata.
-	skillYAML := `apiVersion: docsclaw.io/v1alpha1
+	skillYAML := `apiVersion: tarvik.io/v1alpha1
 kind: SkillCard
 metadata:
   name: my-skill

@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/redhat-et/docsclaw/pkg/memory"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/memory"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // NewRememberTool creates a tool that appends entries to long-term memory.

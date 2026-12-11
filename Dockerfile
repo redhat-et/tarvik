@@ -6,19 +6,19 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docsclaw ./cmd/docsclaw
+RUN CGO_ENABLED=0 GOOS=linux go build -o /tarvik ./cmd/tarvik
 
 FROM alpine:3.24
 
 RUN apk --no-cache add ca-certificates curl && \
-    addgroup -S docsclaw && adduser -S docsclaw -G docsclaw
+    addgroup -S tarvik && adduser -S tarvik -G tarvik
 
 WORKDIR /app
-COPY --from=builder /docsclaw /app/docsclaw
+COPY --from=builder /tarvik /app/tarvik
 
-USER docsclaw
+USER tarvik
 
 EXPOSE 8000
 
-ENTRYPOINT ["/app/docsclaw"]
+ENTRYPOINT ["/app/tarvik"]
 CMD ["serve"]

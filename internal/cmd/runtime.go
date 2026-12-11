@@ -17,28 +17,28 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 
-	"github.com/redhat-et/docsclaw/internal/a2acall"
-	"github.com/redhat-et/docsclaw/internal/bridge"
-	"github.com/redhat-et/docsclaw/internal/config"
-	"github.com/redhat-et/docsclaw/internal/egress"
-	"github.com/redhat-et/docsclaw/internal/exec"
-	"github.com/redhat-et/docsclaw/internal/fetchdoc"
-	"github.com/redhat-et/docsclaw/internal/logger"
-	"github.com/redhat-et/docsclaw/internal/mcpclient"
-	"github.com/redhat-et/docsclaw/internal/memorytool"
-	"github.com/redhat-et/docsclaw/internal/openaiapi"
-	"github.com/redhat-et/docsclaw/internal/ragsearch"
-	"github.com/redhat-et/docsclaw/internal/readfile"
-	"github.com/redhat-et/docsclaw/internal/session"
-	"github.com/redhat-et/docsclaw/internal/webfetch"
-	"github.com/redhat-et/docsclaw/internal/writefile"
-	"github.com/redhat-et/docsclaw/pkg/agentcontext"
-	"github.com/redhat-et/docsclaw/pkg/inboundauth"
-	"github.com/redhat-et/docsclaw/pkg/llm"
-	"github.com/redhat-et/docsclaw/pkg/memory"
-	"github.com/redhat-et/docsclaw/pkg/rag"
-	"github.com/redhat-et/docsclaw/pkg/skills"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/internal/a2acall"
+	"github.com/redhat-et/tarvik/internal/bridge"
+	"github.com/redhat-et/tarvik/internal/config"
+	"github.com/redhat-et/tarvik/internal/egress"
+	"github.com/redhat-et/tarvik/internal/exec"
+	"github.com/redhat-et/tarvik/internal/fetchdoc"
+	"github.com/redhat-et/tarvik/internal/logger"
+	"github.com/redhat-et/tarvik/internal/mcpclient"
+	"github.com/redhat-et/tarvik/internal/memorytool"
+	"github.com/redhat-et/tarvik/internal/openaiapi"
+	"github.com/redhat-et/tarvik/internal/ragsearch"
+	"github.com/redhat-et/tarvik/internal/readfile"
+	"github.com/redhat-et/tarvik/internal/session"
+	"github.com/redhat-et/tarvik/internal/webfetch"
+	"github.com/redhat-et/tarvik/internal/writefile"
+	"github.com/redhat-et/tarvik/pkg/agentcontext"
+	"github.com/redhat-et/tarvik/pkg/inboundauth"
+	"github.com/redhat-et/tarvik/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/memory"
+	"github.com/redhat-et/tarvik/pkg/rag"
+	"github.com/redhat-et/tarvik/pkg/skills"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // runtimeOptions controls how buildRuntime assembles an agentRuntime.
@@ -189,13 +189,13 @@ func buildRuntime(ctx context.Context, cfg Config, opts runtimeOptions) (rt *age
 	// Load workspace context using the selected profile (works in both phases)
 	profile, known := agentcontext.ResolveProfile(cfg.WorkspaceProfile)
 	if cfg.WorkspaceProfile != "" && !known {
-		log.Warn("unknown workspace profile, using docsclaw",
+		log.Warn("unknown workspace profile, using tarvik",
 			"profile", cfg.WorkspaceProfile)
 	}
 	systemPrompt += agentcontext.NewLoader().Load(workspace, profile)
 
 	// Load OS tool inventory and inject into system prompt
-	const toolsJSONPath = "/etc/docsclaw/tools.json"
+	const toolsJSONPath = "/etc/tarvik/tools.json"
 	tj, err := loadToolsJSON(toolsJSONPath)
 	if err != nil {
 		log.Warn("failed to load tools.json", "error", err)
@@ -430,7 +430,7 @@ func newServeHandler(rt *agentRuntime) (http.Handler, func() error, error) {
 	if rt.Registry != nil {
 		sessionDB := rt.Cfg.SessionDB
 		if sessionDB == "" {
-			sessionDB = os.Getenv("DOCSCLAW_SESSION_DB")
+			sessionDB = os.Getenv("TARVIK_SESSION_DB")
 		}
 		if sessionDB == "" {
 			sessionDB = "memory"

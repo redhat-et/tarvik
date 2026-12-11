@@ -1,4 +1,4 @@
-// Package egress builds the HTTP clients that DocsClaw uses for outbound
+// Package egress builds the HTTP clients that Tarvik uses for outbound
 // traffic inside an OpenShell sandbox.
 //
 // OpenShell mediates egress transparently: the sandbox runs in its own

@@ -1,6 +1,6 @@
-BINARY := docsclaw
+BINARY := tarvik
 BINDIR := bin
-REGISTRY ?= ghcr.io/redhat-et/docsclaw
+REGISTRY ?= ghcr.io/redhat-et/tarvik
 GIT_SHA := $(shell git rev-parse --short HEAD)
 DEV_TAG ?= $(GIT_SHA)
 CONTAINER_ENGINE ?= podman
@@ -21,7 +21,7 @@ KUBECTL ?= oc
 .PHONY: build build-skill-puller test lint fmt clean image image-push image-security image-security-push image-openshell agent-build agent-image agent-push configmap-gen configmap-apply
 
 build:
-	go build -o $(BINDIR)/$(BINARY) ./cmd/docsclaw
+	go build -o $(BINDIR)/$(BINARY) ./cmd/tarvik
 
 build-skill-puller:
 	go build -o $(BINDIR)/skill-puller ./cmd/skill-puller
@@ -59,7 +59,7 @@ image-security-push: image-security
 # --- OpenShell sandbox image ---
 # A linux binary plus a shell and `sleep`, which the OpenShell harness needs
 # for `sandbox exec` and `-- sleep infinity`.
-OPEN_TAG ?= docsclaw:dev-openshell
+OPEN_TAG ?= tarvik:dev-openshell
 # Default to the architecture of the engine that builds the image. With
 # PODMAN_CONNECTION set that engine is remote, so ask it instead of guessing
 # from the local Go toolchain.
@@ -68,7 +68,7 @@ OPENARCH ?= $(if $(PODMAN_CONNECTION),$(shell $(CONTAINER_ENGINE) version --form
 image-openshell:
 	@mkdir -p build/openshell
 	@trap 'rm -rf build/openshell' EXIT; \
-	GOOS=linux GOARCH=$(OPENARCH) CGO_ENABLED=0 go build -o build/openshell/linux/$(OPENARCH)/docsclaw ./cmd/docsclaw && \
+	GOOS=linux GOARCH=$(OPENARCH) CGO_ENABLED=0 go build -o build/openshell/linux/$(OPENARCH)/tarvik ./cmd/tarvik && \
 	cp Containerfile.openshell build/openshell/Containerfile && \
 	$(CONTAINER_ENGINE) build $(if $(findstring docker,$(CONTAINER_ENGINE)),--pull,--pull=newer) --platform linux/$(OPENARCH) -t $(OPEN_TAG) -f build/openshell/Containerfile build/openshell
 

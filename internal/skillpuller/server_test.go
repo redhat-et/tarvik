@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/internal/skillpuller/source"
+	"github.com/redhat-et/tarvik/internal/skillpuller/source"
 )
 
 func newTestServer(skillsDir string) *Server {

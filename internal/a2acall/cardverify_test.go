@@ -28,7 +28,7 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 	"github.com/gowebpki/jcs"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
+	"github.com/redhat-et/tarvik/internal/egress"
 )
 
 func testCardMap() map[string]any {

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	TracerName = "github.com/redhat-et/docsclaw"
+	TracerName = "github.com/redhat-et/tarvik"
 )
 
 // Config controls OTel initialization.
@@ -40,7 +40,7 @@ func Init(ctx context.Context, cfg Config) (shutdown func(context.Context) error
 	hostname, _ := os.Hostname()
 	res, err := resource.New(ctx,
 		resource.WithAttributes(
-			semconv.ServiceName("docsclaw"),
+			semconv.ServiceName("tarvik"),
 			semconv.ServiceVersion(cfg.ServiceVersion),
 			semconv.ServiceInstanceID(hostname),
 		),

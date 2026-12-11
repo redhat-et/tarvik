@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 type serverConn struct {
@@ -57,7 +57,7 @@ func newManagerFromTransports(ctx context.Context, entries []transportEntry) (*M
 	for _, entry := range entries {
 		// MCP protocol implementation version, not the agent version
 		client := mcp.NewClient(&mcp.Implementation{
-			Name:    "docsclaw",
+			Name:    "tarvik",
 			Version: "v0.1.0",
 		}, nil)
 

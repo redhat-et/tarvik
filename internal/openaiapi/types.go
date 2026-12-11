@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 // ChatCompletionRequest is the request body for POST /v1/chat/completions.

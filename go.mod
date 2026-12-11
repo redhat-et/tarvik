@@ -1,4 +1,4 @@
-module github.com/redhat-et/docsclaw
+module github.com/redhat-et/tarvik
 
 go 1.26.0
 

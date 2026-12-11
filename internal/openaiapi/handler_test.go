@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/a2aproject/a2a-go/v2/a2a"
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 // mockProvider implements llm.Provider for testing.
@@ -65,7 +65,7 @@ func TestChatCompletionHandler(t *testing.T) {
 	}
 
 	body := ChatCompletionRequest{
-		Model:    "docsclaw",
+		Model:    "tarvik",
 		Messages: []ChatMessage{{Role: "user", Content: "Hi"}},
 	}
 	b, _ := json.Marshal(body)
@@ -121,7 +121,7 @@ func TestChatCompletionHandlerStreaming(t *testing.T) {
 	}
 
 	body := ChatCompletionRequest{
-		Model:    "docsclaw",
+		Model:    "tarvik",
 		Messages: []ChatMessage{{Role: "user", Content: "Hi"}},
 		Stream:   true,
 	}
@@ -187,7 +187,7 @@ func TestChatCompletionHandlerEmptyMessages(t *testing.T) {
 	}
 
 	body := ChatCompletionRequest{
-		Model:    "docsclaw",
+		Model:    "tarvik",
 		Messages: []ChatMessage{},
 	}
 	b, _ := json.Marshal(body)
@@ -241,11 +241,11 @@ func TestModelsHandler(t *testing.T) {
 	if len(list.Data) != 1 {
 		t.Fatalf("expected 1 model, got %d", len(list.Data))
 	}
-	if list.Data[0].ID != "docsclaw" {
-		t.Errorf("model id = %q, want %q", list.Data[0].ID, "docsclaw")
+	if list.Data[0].ID != "tarvik" {
+		t.Errorf("model id = %q, want %q", list.Data[0].ID, "tarvik")
 	}
-	if list.Data[0].OwnedBy != "docsclaw" {
-		t.Errorf("owned_by = %q, want %q", list.Data[0].OwnedBy, "docsclaw")
+	if list.Data[0].OwnedBy != "tarvik" {
+		t.Errorf("owned_by = %q, want %q", list.Data[0].OwnedBy, "tarvik")
 	}
 	if !strings.Contains(list.Data[0].Description, "my-agent") {
 		t.Errorf("description should mention agent name, got %q", list.Data[0].Description)
@@ -330,7 +330,7 @@ func TestChatCompletionPhase1(t *testing.T) {
 	}
 
 	body := ChatCompletionRequest{
-		Model:    "docsclaw",
+		Model:    "tarvik",
 		Messages: []ChatMessage{{Role: "user", Content: "Hello phase 1"}},
 	}
 	b, _ := json.Marshal(body)

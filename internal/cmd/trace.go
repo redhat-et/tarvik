@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // traceHook writes a compact trace of tool calls to stderr.

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 // e2eTokenMarker is embedded in every minted token's jti claim so a leak can

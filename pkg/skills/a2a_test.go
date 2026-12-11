@@ -20,12 +20,12 @@ func TestToAgentSkillsWithSkillCard(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	skillYAML := `apiVersion: docsclaw.io/v1alpha1
+	skillYAML := `apiVersion: tarvik.io/v1alpha1
 kind: SkillCard
 metadata:
   name: resume-screener
   namespace: official
-  ref: quay.io/docsclaw/skill-resume-screener
+  ref: quay.io/tarvik/skill-resume-screener
   version: 1.0.0
   description: Screen resumes against a job description and produce structured feedback.
   author: Red Hat ET
@@ -124,7 +124,7 @@ func TestToAgentSkillsMixed(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(richDir, "SKILL.md"), []byte("---\nname: rich-skill\ndescription: Fallback\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	richYAML := `apiVersion: docsclaw.io/v1alpha1
+	richYAML := `apiVersion: tarvik.io/v1alpha1
 kind: SkillCard
 metadata:
   name: rich-skill

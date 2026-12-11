@@ -62,10 +62,10 @@ func InitViper(serviceName string) *viper.Viper {
 	v.SetConfigType("yaml")
 	v.AddConfigPath(".")
 	v.AddConfigPath(fmt.Sprintf("./%s", serviceName))
-	v.AddConfigPath("/etc/docsclaw/")
+	v.AddConfigPath("/etc/tarvik/")
 
 	// Environment variable settings
-	v.SetEnvPrefix("DOCSCLAW")
+	v.SetEnvPrefix("TARVIK")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_", "-", "_"))
 	v.AutomaticEnv()
 
@@ -85,7 +85,7 @@ func setDefaults(v *viper.Viper, serviceName string) {
 	// Port defaults: AI agent services use Kagenti convention (8000/8100),
 	// all other infrastructure services use 8080/8180.
 	switch serviceName {
-	case "summarizer-service", "reviewer-service", "zt-agent", "docsclaw":
+	case "summarizer-service", "reviewer-service", "zt-agent", "tarvik":
 		v.SetDefault("service.port", 8000)
 		v.SetDefault("service.health_port", 8100)
 	default:

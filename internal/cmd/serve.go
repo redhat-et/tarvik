@@ -17,11 +17,11 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 
-	"github.com/redhat-et/docsclaw/internal/config"
-	_ "github.com/redhat-et/docsclaw/internal/metrics"
-	"github.com/redhat-et/docsclaw/internal/telemetry"
-	"github.com/redhat-et/docsclaw/pkg/llm"
-	"github.com/redhat-et/docsclaw/pkg/manifest"
+	"github.com/redhat-et/tarvik/internal/config"
+	_ "github.com/redhat-et/tarvik/internal/metrics"
+	"github.com/redhat-et/tarvik/internal/telemetry"
+	"github.com/redhat-et/tarvik/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/manifest"
 )
 
 // loadSystemPrompt reads the system prompt from config-dir/system-prompt.txt.
@@ -47,8 +47,8 @@ func loadAgentCard(configDir string) (*a2a.AgentCard, error) {
 	if err != nil {
 		if os.IsNotExist(err) {
 			return &a2a.AgentCard{
-				Name:               "docsclaw",
-				Description:        "DocsClaw Agent",
+				Name:               "tarvik",
+				Description:        "Tarvik Agent",
 				Version:            "1.0.0",
 				Capabilities:       a2a.AgentCapabilities{},
 				DefaultInputModes:  []string{"application/json"},
@@ -85,7 +85,7 @@ func loadPromptVariants(configDir string) (map[string]string, error) {
 	return variants, nil
 }
 
-// loadToolsJSON reads the OS tool inventory from /etc/docsclaw/tools.json.
+// loadToolsJSON reads the OS tool inventory from /etc/tarvik/tools.json.
 // Returns nil if the file does not exist (backward compatible).
 func loadToolsJSON(path string) (*manifest.ToolsJSON, error) {
 	data, err := os.ReadFile(path)
@@ -129,8 +129,8 @@ func selectPrompt(defaultPrompt string, variants map[string]string, message stri
 
 var serveCmd = &cobra.Command{
 	Use:   "serve",
-	Short: "Start the docsclaw service",
-	Long:  "Start the docsclaw service with ConfigMap-driven personality.",
+	Short: "Start the tarvik service",
+	Long:  "Start the tarvik service with ConfigMap-driven personality.",
 	RunE:  runServe,
 }
 
@@ -148,8 +148,8 @@ func addAgentFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("llm-timeout", 45, "LLM request timeout in seconds")
 	cmd.Flags().String("workspace", "",
 		"Workspace directory path (default: /workspace)")
-	cmd.Flags().String("workspace-profile", "docsclaw",
-		"Workspace context profile: docsclaw, openclaw, or hermes")
+	cmd.Flags().String("workspace-profile", "tarvik",
+		"Workspace context profile: tarvik, openclaw, or hermes")
 	cmd.Flags().String("session-db", "",
 		"Session database backend ('memory' for in-memory, or a file path for SQLite; default: memory)")
 }
@@ -177,7 +177,7 @@ func init() {
 	bindAgentFlags(serveCmd)
 }
 
-// Config holds docsclaw configuration.
+// Config holds tarvik configuration.
 type Config struct {
 	config.CommonConfig `mapstructure:",squash"`
 	ConfigDir           string     `mapstructure:"config_dir"`
@@ -265,7 +265,7 @@ func runServe(_ *cobra.Command, _ []string) error {
 		sigCh := make(chan os.Signal, 1)
 		signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 		<-sigCh
-		log.Info("Shutting down docsclaw...")
+		log.Info("Shutting down tarvik...")
 		serverCtx, serverCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer serverCancel()
 		if err := server.Shutdown(serverCtx); err != nil {
@@ -280,7 +280,7 @@ func runServe(_ *cobra.Command, _ []string) error {
 	}()
 
 	// Startup logging
-	log.Section("STARTING DOCSCLAW")
+	log.Section("STARTING TARVIK")
 	log.Info("Agent", "name", rt.AgentCard.Name)
 	log.Info("Listening", "addr", cfg.Service.Addr())
 	log.Info("Health server", "addr", cfg.Service.HealthAddr())
@@ -323,6 +323,6 @@ func runServe(_ *cobra.Command, _ []string) error {
 	}
 
 	<-done
-	log.Info("docsclaw stopped")
+	log.Info("tarvik stopped")
 	return nil
 }

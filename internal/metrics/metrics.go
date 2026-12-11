@@ -1,4 +1,4 @@
-// Package metrics provides Prometheus metrics for the DocsClaw services.
+// Package metrics provides Prometheus metrics for the Tarvik services.
 package metrics
 
 import (
@@ -10,7 +10,7 @@ var (
 	// RequestDuration tracks HTTP request latency
 	RequestDuration = promauto.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Namespace: "docsclaw",
+			Namespace: "tarvik",
 			Name:      "http_request_duration_seconds",
 			Help:      "HTTP request duration in seconds",
 			Buckets:   prometheus.DefBuckets,
@@ -21,7 +21,7 @@ var (
 	// RequestsTotal counts total HTTP requests
 	RequestsTotal = promauto.NewCounterVec(
 		prometheus.CounterOpts{
-			Namespace: "docsclaw",
+			Namespace: "tarvik",
 			Name:      "http_requests_total",
 			Help:      "Total number of HTTP requests",
 		},

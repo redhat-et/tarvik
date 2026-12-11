@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/catalog"
+	"github.com/redhat-et/tarvik/pkg/catalog"
 )
 
 func TestGenerateToolsJSON(t *testing.T) {

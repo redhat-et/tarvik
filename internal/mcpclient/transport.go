@@ -6,7 +6,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
+	"github.com/redhat-et/tarvik/internal/egress"
 )
 
 // MCPServerConfig defines an MCP server connection in agent-config.yaml.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/inboundauth"
+	"github.com/redhat-et/tarvik/pkg/inboundauth"
 )
 
 // TestSingleTenantMemorySharedAcrossCallers documents the single-tenant

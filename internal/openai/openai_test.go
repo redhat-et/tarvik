@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 func newTestProvider(serverURL string, client *http.Client) *OpenAICompatProvider {

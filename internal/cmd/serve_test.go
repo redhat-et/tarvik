@@ -50,8 +50,8 @@ func TestLoadAgentCardMissing(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	// Should return a minimal fallback card
-	if card.Name != "docsclaw" {
-		t.Fatalf("expected fallback name docsclaw, got %q", card.Name)
+	if card.Name != "tarvik" {
+		t.Fatalf("expected fallback name tarvik, got %q", card.Name)
 	}
 }
 

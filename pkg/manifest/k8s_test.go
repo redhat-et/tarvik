@@ -98,14 +98,14 @@ func testManifest() *AgentManifest {
 		Metadata: ManifestMeta{Name: "nps-assistant", Version: "1.0.0"},
 		Spec: ManifestSpec{
 			Base: BaseImage{
-				Image: "ghcr.io/redhat-et/docsclaw:latest",
+				Image: "ghcr.io/redhat-et/tarvik:latest",
 			},
 			Tools: []string{"curl", "jq"},
 			Prompt: PromptConfig{
 				Text: "You are a national parks assistant.",
 			},
 			Skills: []SkillRef{
-				{Name: "nps-api", Image: "quay.io/docsclaw/skill-nps-api:1.0.0-image"},
+				{Name: "nps-api", Image: "quay.io/tarvik/skill-nps-api:1.0.0-image"},
 			},
 			Runtime: RuntimeConfig{
 				Tools: RuntimeToolsConfig{
