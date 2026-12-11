@@ -12,7 +12,7 @@
 # Skill image: quay.io/skillimage/document-summarizer:1.0.0-testing
 #
 # Prerequisites:
-#   oc project panni-docsclaw
+#   oc project panni-tarvik
 #   oc apply -f image-volume-scc.yaml   (one-time, needs cluster-admin)
 #   oc apply -f llm-secret.yaml
 #
@@ -34,7 +34,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: executive-assistant-config
-  namespace: panni-docsclaw
+  namespace: panni-tarvik
   labels:
     app: executive-assistant
 data:
@@ -92,7 +92,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: executive-assistant
-  namespace: panni-docsclaw
+  namespace: panni-tarvik
   labels:
     app: executive-assistant
     kagenti.io/type: agent
@@ -115,12 +115,12 @@ spec:
       annotations:
         sidecar.istio.io/inject: "false"
     spec:
-      serviceAccountName: docsclaw-agent
+      serviceAccountName: tarvik-agent
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw:0.7.0
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik:0.7.0
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -184,7 +184,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: executive-assistant
-  namespace: panni-docsclaw
+  namespace: panni-tarvik
   labels:
     app: executive-assistant
 spec:
@@ -200,7 +200,7 @@ apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
   name: executive-assistant
-  namespace: panni-docsclaw
+  namespace: panni-tarvik
   annotations:
     haproxy.router.openshift.io/timeout: 120s
   labels:

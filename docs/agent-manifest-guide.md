@@ -14,14 +14,14 @@ The workflow has three steps:
 
 1. **Write** the manifest (YAML)
 2. **Build** the container image (`make agent-push`)
-3. **Deploy** to OpenShift (`docsclaw deploy | oc apply -f -`)
+3. **Deploy** to OpenShift (`tarvik deploy | oc apply -f -`)
 
 ## Step 1: Write the manifest
 
 Create an `agent-manifest.yaml`:
 
 ```yaml
-apiVersion: docsclaw.io/v1alpha1
+apiVersion: tarvik.io/v1alpha1
 kind: AgentManifest
 metadata:
   name: nps-assistant
@@ -43,7 +43,7 @@ spec:
 
   skills:
     - name: nps-api
-      image: quay.io/docsclaw/skill-nps-api:1.0.0-image
+      image: quay.io/tarvik/skill-nps-api:1.0.0-image
 
   runtime:
     tools:
@@ -109,7 +109,7 @@ the max of all installed tools. Use `--max-risk` to enforce a
 ceiling:
 
 ```bash
-docsclaw build --manifest agent-manifest.yaml --max-risk 6
+tarvik build --manifest agent-manifest.yaml --max-risk 6
 ```
 
 ## Step 2: Build and push the image
@@ -117,7 +117,7 @@ docsclaw build --manifest agent-manifest.yaml --max-risk 6
 ### Validate first (dry run)
 
 ```bash
-docsclaw build --manifest agent-manifest.yaml --dry-run
+tarvik build --manifest agent-manifest.yaml --dry-run
 ```
 
 This prints the tool inventory, tier, and risk score without
@@ -157,7 +157,7 @@ host natively — no cross-compilation needed.
 ### Inspect the generated artifacts
 
 ```bash
-docsclaw build --manifest agent-manifest.yaml --output build/agent
+tarvik build --manifest agent-manifest.yaml --output build/agent
 
 ls build/agent/
 # Containerfile      — two-stage build
@@ -181,7 +181,7 @@ export LLM_API_KEY=your-llm-key
 ### Generate and apply manifests
 
 ```bash
-docsclaw deploy --manifest agent-manifest.yaml | oc apply -f -
+tarvik deploy --manifest agent-manifest.yaml | oc apply -f -
 ```
 
 The deploy command:
@@ -196,7 +196,7 @@ The deploy command:
 Alternatively, write to files and apply separately:
 
 ```bash
-docsclaw deploy --manifest agent-manifest.yaml \
+tarvik deploy --manifest agent-manifest.yaml \
   --output deploy/nps-agent/
 
 oc apply -f deploy/nps-agent/k8s/
@@ -214,10 +214,10 @@ manifest. Resolution order:
 ```bash
 # From environment (recommended for CI/CD)
 export LLM_API_KEY=sk-...
-docsclaw deploy --manifest agent-manifest.yaml | oc apply -f -
+tarvik deploy --manifest agent-manifest.yaml | oc apply -f -
 
 # From flags (quick local testing)
-docsclaw deploy --manifest agent-manifest.yaml \
+tarvik deploy --manifest agent-manifest.yaml \
   --secret NPS_API_KEY=abc123 \
   --secret LLM_API_KEY=sk-test \
   | oc apply -f -
@@ -237,7 +237,7 @@ oc exec deploy/nps-assistant -- curl --version
 oc exec deploy/nps-assistant -- jq --version
 
 # Check embedded tool metadata
-oc exec deploy/nps-assistant -- cat /etc/docsclaw/tools.json
+oc exec deploy/nps-assistant -- cat /etc/tarvik/tools.json
 
 # Test the agent
 a2a discover http://nps-assistant:8000
@@ -250,17 +250,17 @@ Built images carry OCI annotations inspectable without pulling:
 
 ```bash
 skopeo inspect docker://ghcr.io/redhat-et/nps-agent:1.0.0 \
-  | jq '.Labels | with_entries(select(.key | startswith("io.docsclaw")))'
+  | jq '.Labels | with_entries(select(.key | startswith("io.tarvik")))'
 ```
 
 | Annotation | Example |
 |------------|---------|
-| `io.docsclaw.tools/installed` | `curl,git,jq` |
-| `io.docsclaw.tools/tier` | `standard` |
-| `io.docsclaw.tools/risk-score` | `4` |
-| `io.docsclaw.tools/agent-name` | `nps-assistant` |
+| `io.tarvik.tools/installed` | `curl,git,jq` |
+| `io.tarvik.tools/tier` | `standard` |
+| `io.tarvik.tools/risk-score` | `4` |
+| `io.tarvik.tools/agent-name` | `nps-assistant` |
 
-At runtime, `/etc/docsclaw/tools.json` provides the full
+At runtime, `/etc/tarvik/tools.json` provides the full
 inventory with versions and risk scores. The agent reads this at
 startup and injects the tool list into the system prompt so the
 LLM knows exactly which OS tools are available.
@@ -306,10 +306,10 @@ failure, but tool errors may occur at runtime.
 
 ```bash
 # Validate manifest
-docsclaw build --manifest agent-manifest.yaml --dry-run
+tarvik build --manifest agent-manifest.yaml --dry-run
 
 # Generate artifacts without building
-docsclaw build --manifest agent-manifest.yaml --output ./build/
+tarvik build --manifest agent-manifest.yaml --output ./build/
 
 # Build and push image
 make agent-push MANIFEST=agent-manifest.yaml TAG=registry/image:tag
@@ -319,9 +319,9 @@ make agent-push MANIFEST=... TAG=... PODMAN_CONNECTION=rhel
 
 # Deploy with env secrets
 export LLM_API_KEY=sk-...
-docsclaw deploy --manifest agent-manifest.yaml | oc apply -f -
+tarvik deploy --manifest agent-manifest.yaml | oc apply -f -
 
 # Deploy with flag secrets
-docsclaw deploy --manifest agent-manifest.yaml \
+tarvik deploy --manifest agent-manifest.yaml \
   --secret LLM_API_KEY=sk-... | oc apply -f -
 ```

@@ -1,6 +1,6 @@
 # MCP client configuration guide
 
-Connect DocsClaw agents to external
+Connect Tarvik agents to external
 [MCP](https://modelcontextprotocol.io/) tool servers. MCP tools
 integrate transparently into the agentic loop — the LLM sees them
 alongside built-in tools and uses them the same way.
@@ -152,7 +152,7 @@ EOF
 4. Start the agent:
 
 ```bash
-docsclaw serve \
+tarvik serve \
   --config-dir /tmp/mcp-test-config \
   --llm-provider anthropic \
   --llm-api-key $ANTHROPIC_API_KEY \
@@ -167,7 +167,7 @@ Look for `connected to MCP server name=fs tools=14` in the output.
 ```bash
 curl -s http://localhost:8888/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{"model":"docsclaw","messages":[
+  -d '{"model":"tarvik","messages":[
     {"role":"user","content":"List files in /tmp/mcp-test-config"}
   ]}' | jq -r '.choices[0].message.content'
 ```

@@ -1,6 +1,6 @@
-# DocsClaw + SkillImage demo
+# Tarvik + SkillImage demo
 
-End-to-end demo of specialized agents powered by DocsClaw with
+End-to-end demo of specialized agents powered by Tarvik with
 skills delivered as OCI images from the
 [skillimage](https://github.com/redhat-et/skillimage) registry.
 
@@ -22,7 +22,7 @@ duplication. The agent discovers them at startup.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  OpenShift namespace: panni-docsclaw                    │
+│  OpenShift namespace: panni-tarvik                    │
 │                                                         │
 │  ┌──────────────────────┐  ┌──────────────────────────┐ │
 │  │  executive-assistant  │  │  hr-analyst              │ │
@@ -71,15 +71,15 @@ This creates:
 | Resource | Name | Scope |
 | -------- | ---- | ----- |
 | SecurityContextConstraints | `restricted-with-image-volumes` | Cluster |
-| ServiceAccount | `docsclaw-agent` | Namespace |
+| ServiceAccount | `tarvik-agent` | Namespace |
 | ClusterRole | `use-image-volume-scc` | Cluster |
-| RoleBinding | `docsclaw-image-volume-scc` | Namespace |
+| RoleBinding | `tarvik-image-volume-scc` | Namespace |
 
 ### Deploy the agents
 
 ```bash
 # 1. Switch to the demo namespace
-oc project panni-docsclaw
+oc project panni-tarvik
 
 # 2. Create the LLM API key secret
 oc create secret generic llm-secret \

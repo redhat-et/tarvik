@@ -21,7 +21,7 @@ Single-context repo:
 │   ├── 0001-oci-skill-dual-format.md
 │   └── ...
 └── cmd/
-    └── docsclaw/
+    └── tarvik/
 ```
 
 ## Use the glossary's vocabulary

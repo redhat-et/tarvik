@@ -1,8 +1,8 @@
-# CLAUDE.md - DocsClaw Project Guide
+# CLAUDE.md - Tarvik Project Guide
 
 ## Overview
 
-DocsClaw is a universal AI agent runtime with ConfigMap-driven
+Tarvik is a universal AI agent runtime with ConfigMap-driven
 personality. It provides an A2A-compatible agent that can operate in
 two modes: single-shot LLM processing (phase 1) and agentic tool-use
 loops (phase 2).
@@ -10,7 +10,7 @@ loops (phase 2).
 ## Build and test
 
 ```bash
-make build       # Build binary to bin/docsclaw
+make build       # Build binary to bin/tarvik
 make test        # Run all tests
 make lint        # Run golangci-lint
 make fmt         # Format code
@@ -29,14 +29,15 @@ git tag v0.1.0 && git push --tags
 ```
 
 Produces binaries (linux/darwin/windows, amd64/arm64), multi-arch
-container images on `ghcr.io/redhat-et/docsclaw`, and a Homebrew
+container images on `ghcr.io/redhat-et/tarvik`, and a Homebrew
 cask. Version is injected via ldflags into
 `internal/cmd.version`.
 
 Three Dockerfiles:
 
 - `Dockerfile` — local dev builds (multi-stage with Go builder)
-- `Dockerfile.release` — GoReleaser builds (scratch, pre-built binary)
+- `Dockerfile.release` — GoReleaser builds (Red Hat hardened image
+  registry.access.redhat.com/hi/core-runtime, pre-built binary)
 - `Containerfile.openshell` — OpenShell sandbox image (`-openshell` tag;
   UBI 10.3 minimal, non-root, `bash` and `sleep`)
 
@@ -55,7 +56,7 @@ not publish `:latest` or the Homebrew cask. Push a stable `v*` tag.
 
 | Path | Description |
 | ---- | ----------- |
-| `cmd/docsclaw/` | Main entrypoint; registers LLM providers |
+| `cmd/tarvik/` | Main entrypoint; registers LLM providers |
 | `internal/cmd/` | Cobra commands (root, serve, batch, agentconfig) |
 | `internal/anthropic/` | Anthropic LLM provider (auto-registers via init) |
 | `internal/openai/` | OpenAI-compatible provider (auto-registers via init) |
@@ -115,7 +116,7 @@ The agent reads personality from a config directory:
 
 ### Issue tracker
 
-GitHub Issues on `redhat-et/docsclaw` via `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `redhat-et/tarvik` via `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

@@ -1,7 +1,7 @@
 # Agent configuration reference
 
 The `agent-config.yaml` file controls tool availability, execution
-limits, and optional integrations for a DocsClaw agent. It lives in
+limits, and optional integrations for a Tarvik agent. It lives in
 the agent's `--config-dir` alongside `system-prompt.txt` and
 `agent-card.json`.
 
@@ -104,7 +104,7 @@ agent-config.yaml
 | Field | Type | Default | Description |
 | ----- | ---- | ------- | ----------- |
 | `allowed` | `[]string` | `[]` (none) | Tools the LLM may call. See [available tools](#available-tools). |
-| `workspace` | `string` | `/workspace` | Root directory for `read_file` and `write_file`. The agent cannot access files outside this path. The workspace path can also be set via the `--workspace` flag or the `DOCSCLAW_WORKSPACE` env var; the config file value takes precedence. |
+| `workspace` | `string` | `/workspace` | Root directory for `read_file` and `write_file`. The agent cannot access files outside this path. The workspace path can also be set via the `--workspace` flag or the `TARVIK_WORKSPACE` env var; the config file value takes precedence. |
 
 ### `tools.exec`
 
@@ -190,7 +190,7 @@ directory.
 
 ## Workspace context
 
-DocsClaw supports [OpenClaw](https://openclaw.dev)-compatible
+Tarvik supports [OpenClaw](https://openclaw.dev)-compatible
 workspace files. When present in the workspace directory, these
 files are loaded at startup and appended to the system prompt as
 structured project context. See the
@@ -230,7 +230,7 @@ The final system prompt is assembled in this order:
 1. Workspace path injection (`"Your workspace directory is ..."`)
 1. **Workspace context** (`## Project Context` with `### <FILE>`
    headers per loaded file)
-1. OS tool inventory (if `/etc/docsclaw/tools.json` exists)
+1. OS tool inventory (if `/etc/tarvik/tools.json` exists)
 1. Skills summary (if skills are discovered)
 
 ### Example output
@@ -257,7 +257,7 @@ seed them into a writable emptyDir (so `write_file` still works):
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-workspace
+  name: tarvik-workspace
 data:
   SOUL.md: |
     Be direct and concise.
@@ -267,7 +267,7 @@ data:
 # In the Deployment spec:
 initContainers:
   - name: seed-workspace
-    image: ghcr.io/redhat-et/docsclaw:latest
+    image: ghcr.io/redhat-et/tarvik:latest
     command: ["sh", "-c", "cp /openclaw-files/*.md /workspace/"]
     volumeMounts:
       - name: openclaw-files
@@ -282,7 +282,7 @@ volumeMounts:
 volumes:
   - name: openclaw-files
     configMap:
-      name: docsclaw-workspace
+      name: tarvik-workspace
   - name: workspace
     emptyDir: {}
 ```
@@ -298,5 +298,5 @@ exists. It works in both phase 1 (single-shot) and phase 2
 priority:
 
 1. `agent-config.yaml` `tools.workspace` (config file wins)
-1. `--workspace` flag or `DOCSCLAW_WORKSPACE` env var
+1. `--workspace` flag or `TARVIK_WORKSPACE` env var
 1. Default: `/workspace`

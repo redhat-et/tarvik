@@ -1,6 +1,6 @@
 # Testing the OpenAI-Compatible API
 
-DocsClaw exposes an OpenAI-compatible API on the same port as the
+Tarvik exposes an OpenAI-compatible API on the same port as the
 A2A endpoint (default 8000). This lets users connect existing chat
 UIs like Open WebUI instead of building a custom frontend.
 
@@ -14,7 +14,7 @@ UIs like Open WebUI instead of building a custom frontend.
 
 ## Quick verification
 
-Replace `$BASE` with your DocsClaw base URL:
+Replace `$BASE` with your Tarvik base URL:
 
 ```bash
 # Local development
@@ -42,7 +42,7 @@ curl -s $BASE/v1/skills | jq .
 curl -s $BASE/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "docsclaw",
+    "model": "tarvik",
     "messages": [
       {"role": "user", "content": "Say hello in one sentence."}
     ]
@@ -55,7 +55,7 @@ curl -s $BASE/v1/chat/completions \
 curl -s -N $BASE/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "docsclaw",
+    "model": "tarvik",
     "stream": true,
     "messages": [
       {"role": "user", "content": "Say hello in one sentence."}
@@ -69,7 +69,7 @@ curl -s -N $BASE/v1/chat/completions \
 curl -s -N $BASE/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "docsclaw",
+    "model": "tarvik",
     "stream": true,
     "messages": [
       {
@@ -111,12 +111,12 @@ podman run -d -p 3000:8080 \
 ```
 
 Open http://localhost:3000, create a local account (first user
-becomes admin), and select "docsclaw" from the model dropdown.
+becomes admin), and select "tarvik" from the model dropdown.
 
 **Networking notes:**
-- If DocsClaw is on OpenShift, the container reaches it directly
+- If Tarvik is on OpenShift, the container reaches it directly
   via the public route — no special networking needed.
-- If DocsClaw runs on localhost, use `host.containers.internal`
+- If Tarvik runs on localhost, use `host.containers.internal`
   (Podman) or `host.docker.internal` (Docker) instead of
   `localhost` in the URL.
 
@@ -131,7 +131,7 @@ podman stop open-webui && podman rm open-webui
 LibreChat is a heavier alternative — it runs five containers
 (MongoDB, Redis, MeiliSearch, RAG pipeline, API) and offers
 features like multi-model routing, RAG, and agent builders.
-Use it when you need DocsClaw as one of several endpoints in a
+Use it when you need Tarvik as one of several endpoints in a
 shared chat portal. For simple demos, Open WebUI is faster to
 set up.
 
@@ -162,7 +162,7 @@ LibreChat requires a cloned repo with `docker-compose` (or
            target: /app/librechat.yaml
    ```
 
-3. Create `librechat.yaml` with DocsClaw as the only endpoint:
+3. Create `librechat.yaml` with Tarvik as the only endpoint:
 
    ```yaml
    version: 1.3.9
@@ -170,19 +170,19 @@ LibreChat requires a cloned repo with `docker-compose` (or
 
    endpoints:
      custom:
-       - name: 'DocsClaw'
+       - name: 'Tarvik'
          apiKey: 'unused'
          baseURL: 'https://your-agent.apps.cluster.example.com/v1'
          models:
-           default: ['docsclaw']
+           default: ['tarvik']
            fetch: true
          titleConvo: true
          titleModel: 'current_model'
          summarize: false
-         modelDisplayLabel: 'DocsClaw'
+         modelDisplayLabel: 'Tarvik'
    ```
 
-   Replace the `baseURL` with your DocsClaw route.
+   Replace the `baseURL` with your Tarvik route.
 
 4. If using Podman, update `.env` to use the Podman host address:
 
@@ -197,7 +197,7 @@ LibreChat requires a cloned repo with `docker-compose` (or
    ```
 
 6. Open http://localhost:3080, create an account, and select
-   "DocsClaw" from the endpoint dropdown.
+   "Tarvik" from the endpoint dropdown.
 
 ### Cleanup
 
@@ -207,7 +207,7 @@ docker compose down   # or: podman-compose down
 
 ## System prompt considerations
 
-The OpenAI API injects DocsClaw's configured system prompt on
+The OpenAI API injects Tarvik's configured system prompt on
 every request. The client can send additional system messages,
 but the server's prompt always takes priority (client messages
 are appended after it).
@@ -273,7 +273,7 @@ out-of-scope requests:
 curl -s $BASE/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "docsclaw",
+    "model": "tarvik",
     "messages": [
       {"role": "user", "content": "Summarize: The Q1 report shows revenue of $2.4M, up 18% from Q4, driven by Project Atlas ($400K) and Project Beacon ($200K). Baseline spend is flat at $1.65M."}
     ]
@@ -283,7 +283,7 @@ curl -s $BASE/v1/chat/completions \
 curl -s $BASE/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "docsclaw",
+    "model": "tarvik",
     "messages": [
       {"role": "user", "content": "Write a Python script to sort a list."}
     ]
@@ -292,16 +292,16 @@ curl -s $BASE/v1/chat/completions \
 
 ## Client compatibility
 
-DocsClaw's OpenAI API is designed for **chat UIs** that let the
+Tarvik's OpenAI API is designed for **chat UIs** that let the
 server control personality and skills. **Agent clients** that have
 their own agentic loop bypass the server-side controls.
 
-| Client      | Type    | Works with DocsClaw? | Notes                                                                      |
+| Client      | Type    | Works with Tarvik? | Notes                                                                      |
 | ----------- | ------- | -------------------- | -------------------------------------------------------------------------- |
 | Open WebUI  | Chat UI | Yes                  | Recommended — single container, zero config                                |
 | LibreChat   | Chat UI | Yes                  | Heavier (5 containers), but has RAG and multi-model routing                |
 | TypingMind  | Chat UI | Untested             | Proprietary (not open source)                                              |
-| Goose       | Agent   | No                   | Sends its own system prompt and tools, treats DocsClaw as a dumb LLM proxy |
+| Goose       | Agent   | No                   | Sends its own system prompt and tools, treats Tarvik as a dumb LLM proxy |
 | Claude Code | Agent   | No                   | Same issue — own agentic loop                                              |
 
 The key distinction: chat UIs are a **window** into the agent.
@@ -336,5 +336,5 @@ a2a send --timeout 120s "$BASE" "Summarize: ..."
 # OpenAI API
 curl -s $BASE/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{"model":"docsclaw","messages":[{"role":"user","content":"Summarize: ..."}]}'
+  -d '{"model":"tarvik","messages":[{"role":"user","content":"Summarize: ..."}]}'
 ```

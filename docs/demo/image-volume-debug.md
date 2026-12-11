@@ -26,7 +26,7 @@ server accepts the pod but strips the image volume source.
 - Kubelet configz shows `ImageVolume: True`
 - SCC `restricted-with-image-volumes` includes `image` in allowed
   volumes list
-- ServiceAccount `docsclaw-agent` is bound to the SCC via
+- ServiceAccount `tarvik-agent` is bound to the SCC via
   RoleBinding
 - No mutating webhook matches the test pods (Kagenti webhook
   requires `kagenti.io/type: agent` label on pods, which was
@@ -41,18 +41,18 @@ server accepts the pod but strips the image volume source.
 
 ```bash
 # On the sandbox cluster:
-cat <<'EOF' | oc apply -n panni-docsclaw -f -
+cat <<'EOF' | oc apply -n panni-tarvik -f -
 apiVersion: v1
 kind: Pod
 metadata:
   name: image-vol-test
 spec:
-  serviceAccountName: docsclaw-agent
+  serviceAccountName: tarvik-agent
   securityContext:
     runAsNonRoot: true
   containers:
     - name: debug
-      image: ghcr.io/redhat-et/docsclaw:5229121
+      image: ghcr.io/redhat-et/tarvik:5229121
       command: ["sleep", "infinity"]
       securityContext:
         allowPrivilegeEscalation: false
@@ -162,12 +162,12 @@ versions.
 **Option A: exclude namespace from the webhook (requires
 cluster-admin)**
 
-Add `panni-docsclaw` to the webhook's namespace exclusion list:
+Add `panni-tarvik` to the webhook's namespace exclusion list:
 
 ```bash
 oc patch mutatingwebhookconfiguration mutating-webhook-configuration \
   --type='json' \
-  -p='[{"op":"add","path":"/webhooks/0/namespaceSelector/matchExpressions/0/values/-","value":"panni-docsclaw"}]'
+  -p='[{"op":"add","path":"/webhooks/0/namespaceSelector/matchExpressions/0/values/-","value":"panni-tarvik"}]'
 ```
 
 **Option B: use init container fallback**
@@ -233,7 +233,7 @@ preserve `image:` volumes.
 **Bare pod test:**
 
 ```bash
-oc get pod image-vol-test -n panni-docsclaw \
+oc get pod image-vol-test -n panni-tarvik \
   -o jsonpath='{.spec.volumes[0]}' | python3 -m json.tool
 ```
 
@@ -250,10 +250,10 @@ oc get pod image-vol-test -n panni-docsclaw \
 **Full deployment test (skill-discovery-test):**
 
 ```bash
-oc rollout restart deployment/skill-discovery-test -n panni-docsclaw
-POD=$(oc get pod -n panni-docsclaw -l app=skill-discovery-test \
+oc rollout restart deployment/skill-discovery-test -n panni-tarvik
+POD=$(oc get pod -n panni-tarvik -l app=skill-discovery-test \
   -o jsonpath='{.items[0].metadata.name}')
-oc exec "$POD" -n panni-docsclaw -- ls -la /skills/document-summarizer/
+oc exec "$POD" -n panni-tarvik -- ls -la /skills/document-summarizer/
 ```
 
 ```text
@@ -284,7 +284,7 @@ OpenShift picks **one** SCC for the entire pod, so a single SCC
 must allow both image volumes and Kagenti's injected containers.
 
 **Fix applied:** added `image` to the `kagenti-authbridge` SCC's
-allowed volumes and bound `docsclaw-agent` SA to it:
+allowed volumes and bound `tarvik-agent` SA to it:
 
 ```bash
 # Add image volume support to kagenti-authbridge SCC
@@ -297,10 +297,10 @@ oc create clusterrole use-kagenti-authbridge-scc \
   --resource=securitycontextconstraints \
   --resource-name=kagenti-authbridge
 
-oc create rolebinding docsclaw-kagenti-scc \
+oc create rolebinding tarvik-kagenti-scc \
   --clusterrole=use-kagenti-authbridge-scc \
-  --serviceaccount=panni-docsclaw:docsclaw-agent \
-  -n panni-docsclaw
+  --serviceaccount=panni-tarvik:tarvik-agent \
+  -n panni-tarvik
 ```
 
 After this fix, the pod creates successfully with Kagenti sidecar

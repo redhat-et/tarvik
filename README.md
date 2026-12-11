@@ -1,16 +1,17 @@
-# DocsClaw
+# Tarvik
 
-A lightweight, configurable agentic runtime that turns any LLM into a
-tool-using, [A2A](https://a2a-protocol.org/latest/)-compatible agent.
+Tarvik (formerly DocsClaw) is a lightweight, configurable agentic runtime
+that turns any LLM into a tool-using, [A2A](https://a2a-protocol.org/latest/)-compatible agent.
 Deploy with a system prompt, agent card, and tool config — no code
 changes needed. Runs at ~10 MiB per pod on OpenShift.
+Tarvik is Estonian for the tool you need for a job.
 
 ## Quick start
 
 ```bash
 make build
 
-ANTHROPIC_API_KEY=sk-... ./bin/docsclaw serve \
+ANTHROPIC_API_KEY=sk-... ./bin/tarvik serve \
   --config-dir testdata/standalone \
   --listen-plain-http
 ```
@@ -25,7 +26,7 @@ a2a discover http://localhost:8000
 a2a send http://localhost:8000 "Summarize https://go.dev/blog/go1.24"
 ```
 
-DocsClaw exposes an OpenAI-compatible `/v1/chat/completions`
+Tarvik exposes an OpenAI-compatible `/v1/chat/completions`
 endpoint, so any chat client that speaks that protocol works out of
 the box:
 
@@ -37,7 +38,7 @@ the box:
 | [aichat](https://github.com/sigoden/aichat) | Terminal | Multi-model CLI with streaming |
 
 Point the client at `http://<agent-host>:8000/v1` as the base URL
-and use any string as the API key (DocsClaw doesn't require one).
+and use any string as the API key (Tarvik doesn't require one).
 
 The agent uses `web_fetch` to retrieve pages, `exec` to run
 commands, and other tools as configured. Replace the text with any
@@ -45,7 +46,7 @@ task — the agent decides which tools to call.
 
 ## How it works
 
-DocsClaw reads its personality from a config directory:
+Tarvik reads its personality from a config directory:
 
 ```text
 my-agent/
@@ -65,20 +66,20 @@ my-agent/
 └── TOOLS.md                # Tool guidance
 ```
 
-Same binary, different config = different agent. DocsClaw loads
+Same binary, different config = different agent. Tarvik loads
 workspace Markdown as project context. Use `--workspace-profile`
 to choose which files are loaded:
 
 ```bash
-docsclaw serve --workspace-profile openclaw   # AGENTS, SOUL, USER, MEMORY, IDENTITY, TOOLS
-docsclaw serve --workspace-profile hermes     # AGENTS, SOUL, USER, MEMORY
+tarvik serve --workspace-profile openclaw   # AGENTS, SOUL, USER, MEMORY, IDENTITY, TOOLS
+tarvik serve --workspace-profile hermes     # AGENTS, SOUL, USER, MEMORY
 ```
 
-The default `docsclaw` profile omits `MEMORY.md`. In Phase 2 mode,
+The default `tarvik` profile omits `MEMORY.md`. In Phase 2 mode,
 the `remember` tool appends entries to `MEMORY.md`, giving agents
 a simple file-based long-term memory that survives restarts.
 
-Without `agent-config.yaml`, DocsClaw runs in **single-shot mode**
+Without `agent-config.yaml`, Tarvik runs in **single-shot mode**
 (no tools, prompt-in/response-out). With it, the **agentic loop**
 is enabled and the LLM can call tools iteratively until the task
 is complete.
@@ -88,7 +89,7 @@ is complete.
 ```bash
 make image-push
 
-oc new-project docsclaw
+oc new-project tarvik
 oc create secret generic llm-secret --from-literal=LLM_API_KEY=sk-...
 oc apply -f deploy/standalone-agent.yaml
 ```
@@ -98,7 +99,7 @@ a single file. Secret examples for Anthropic, OpenAI, and MaaS
 are in [`deploy/`](deploy/README.md). Test via the Route:
 
 ```bash
-curl -X POST https://$(oc get route docsclaw -o jsonpath='{.spec.host}')/a2a \
+curl -X POST https://$(oc get route tarvik -o jsonpath='{.spec.host}')/a2a \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"message/send","id":"1",
        "params":{"message":{"messageId":"m1","role":"user",
@@ -198,7 +199,7 @@ and `load_skill` — are not governed by the list.
 
 ### Workspace context (OpenClaw compatibility)
 
-DocsClaw loads OpenClaw-compatible workspace files from the
+Tarvik loads OpenClaw-compatible workspace files from the
 workspace directory (`/workspace` by default) and appends them to
 the system prompt as a `## Project Context` section. The operator
 defines the agent's job via `system-prompt.txt`; the user provides
@@ -256,7 +257,7 @@ Set via environment variables:
 
 ```text
 ┌───────────────────────────────────────────────────┐
-│  docsclaw serve                                   │
+│  tarvik serve                                   │
 │                                                   │
 │  ┌──────────┐  ┌───────────────┐  ┌────────────┐  │
 │  │ A2A      │  │ OpenAI-compat │  │            │  │
@@ -282,14 +283,14 @@ specifies OS tools, system prompt, skills, and secrets:
 
 ```bash
 # Validate
-docsclaw build --manifest agent-manifest.yaml --dry-run
+tarvik build --manifest agent-manifest.yaml --dry-run
 
 # Build and push
 make agent-push MANIFEST=agent-manifest.yaml TAG=ghcr.io/org/my-agent:1.0.0
 
 # Deploy
 export LLM_API_KEY=sk-...
-docsclaw deploy --manifest agent-manifest.yaml | oc apply -f -
+tarvik deploy --manifest agent-manifest.yaml | oc apply -f -
 ```
 
 See the [agent manifest guide](docs/agent-manifest-guide.md) for
@@ -298,7 +299,7 @@ the full workflow, tool catalog, and security tiers.
 ## Build
 
 ```bash
-make build          # Build binary to bin/docsclaw
+make build          # Build binary to bin/tarvik
 make test           # Run tests
 make lint           # Run golangci-lint
 make image          # Build container image (local dev)
@@ -308,7 +309,7 @@ make image-push     # Build and push to GHCR
 Override defaults:
 
 ```bash
-make image REGISTRY=my-registry.io/docsclaw DEV_TAG=v1.0
+make image REGISTRY=my-registry.io/tarvik DEV_TAG=v1.0
 make image CONTAINER_ENGINE=docker
 ```
 
@@ -325,11 +326,11 @@ git push --tags
 This produces:
 
 - Binaries for linux/darwin/windows (amd64, arm64)
-- Multi-arch container images on `ghcr.io/redhat-et/docsclaw`
-- Homebrew cask (`brew install --cask pavelanni/tap/docsclaw`)
+- Multi-arch container images on `ghcr.io/redhat-et/tarvik`
+- Homebrew cask (`brew install --cask pavelanni/tap/tarvik`)
 - SHA256 checksums
 
-> Upgrading from the pre-cask formula? Run `brew uninstall docsclaw` first —
+> Upgrading from the pre-cask formula? Run `brew uninstall tarvik` first —
 > the old formula binary shadows the cask's. The cask installs the matching
 > Linux build too; RPM/DEB packages are planned (#142).
 
