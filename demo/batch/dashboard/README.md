@@ -1,6 +1,6 @@
 # Batch demo dashboard
 
-Web UI for the DocsClaw batch processing demo. Deploys agents,
+Web UI for the Tarvik batch processing demo. Deploys agents,
 tracks progress, and displays results with live resource metrics.
 
 ## Scenarios
@@ -24,7 +24,7 @@ tracks progress, and displays results with live resource metrics.
 
 ```bash
 go build -o dashboard .
-./dashboard -kubeconfig ~/.kube/config -namespace panni-docsclaw
+./dashboard -kubeconfig ~/.kube/config -namespace panni-tarvik
 # Open http://localhost:8090
 ```
 
@@ -36,8 +36,8 @@ button.
 
 ```bash
 # Build and push
-podman build -t ghcr.io/redhat-et/docsclaw-dashboard:latest .
-podman push ghcr.io/redhat-et/docsclaw-dashboard:latest
+podman build -t ghcr.io/redhat-et/tarvik-dashboard:latest .
+podman push ghcr.io/redhat-et/tarvik-dashboard:latest
 
 # Deploy (creates ServiceAccount, Role, RoleBinding, Deployment,
 # Service, Route)

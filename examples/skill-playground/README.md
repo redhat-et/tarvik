@@ -1,6 +1,6 @@
 # Skill playground
 
-An interactive environment for developing and testing DocsClaw skills.
+An interactive environment for developing and testing Tarvik skills.
 Deploy a generic agent, edit a skill in a text editor, push the update,
 and test it in a chat — without redeploying the entire stack.
 
@@ -73,7 +73,7 @@ in the YAML frontmatter), the update propagates automatically:
 **How it works**: Kubernetes propagates ConfigMap changes to mounted
 volumes automatically. With the default Watch-based change detection
 (Kubernetes 1.18+), updates typically arrive within seconds. The
-DocsClaw `load_skill` tool reads the SKILL.md file from disk on
+Tarvik `load_skill` tool reads the SKILL.md file from disk on
 every invocation, so once the kubelet syncs, the next request gets
 the updated content.
 

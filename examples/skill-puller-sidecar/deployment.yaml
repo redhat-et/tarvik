@@ -39,7 +39,7 @@ spec:
     spec:
       containers:
         - name: agent
-          image: ghcr.io/redhat-et/docsclaw:e54a9c1
+          image: ghcr.io/redhat-et/tarvik:e54a9c1
           args: ["serve", "--skills-dir", "/skills"]
           ports:
             - containerPort: 8000
@@ -71,7 +71,7 @@ spec:
             - secretRef:
                 name: llm-secret
           env:
-            - name: DOCSCLAW_CONFIG_DIR
+            - name: TARVIK_CONFIG_DIR
               value: /config/agent
           livenessProbe:
             httpGet:
@@ -95,7 +95,7 @@ spec:
           imagePullPolicy: Always
 
         - name: skill-puller
-          image: ghcr.io/redhat-et/docsclaw-skill-puller:dev
+          image: ghcr.io/redhat-et/tarvik-skill-puller:dev
           args: ["--skills-dir", "/data/skills", "--port", "9100"]
           ports:
             - containerPort: 9100

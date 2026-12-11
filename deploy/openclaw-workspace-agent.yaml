@@ -1,14 +1,14 @@
-# Standalone docsclaw deployment with OpenClaw workspace files.
+# Standalone tarvik deployment with OpenClaw workspace files.
 #
 # This example shows how to mount OpenClaw-compatible workspace files
 # (AGENTS.md, SOUL.md, USER.md, IDENTITY.md, TOOLS.md) as a ConfigMap
-# so DocsClaw loads them as "Project Context" in the system prompt.
+# so Tarvik loads them as "Project Context" in the system prompt.
 #
 # The base system-prompt.txt defines what the agent does (operator).
 # The workspace files define how it interacts (user/project context).
 #
 # Prerequisites:
-#   oc new-project docsclaw
+#   oc new-project tarvik
 #   oc apply -f secrets/anthropic.yaml  (or openai/maas)
 #
 # Deploy:
@@ -18,7 +18,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-config
+  name: tarvik-config
 data:
   system-prompt.txt: |
     You are a helpful research assistant with access to tools.
@@ -32,11 +32,11 @@ data:
     Be concise in your responses. Show your work.
   agent-card.json: |
     {
-      "name": "docsclaw",
+      "name": "tarvik",
       "description": "Research agent with OpenClaw workspace context",
       "version": "2.0.0",
       "protocolVersion": "0.3.0",
-      "url": "http://docsclaw:8000",
+      "url": "http://tarvik:8000",
       "capabilities": {},
       "defaultInputModes": ["application/json"],
       "defaultOutputModes": ["text/plain"]
@@ -57,12 +57,12 @@ data:
 
 ---
 # OpenClaw workspace files — mount these to /workspace alongside
-# any other workspace content. All files are optional; DocsClaw
+# any other workspace content. All files are optional; Tarvik
 # loads whichever files are present.
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-workspace
+  name: tarvik-workspace
 data:
   SOUL.md: |
     Be direct and concise. Avoid unnecessary pleasantries.
@@ -79,24 +79,24 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: docsclaw
+  name: tarvik
   labels:
-    app: docsclaw
+    app: tarvik
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: docsclaw
+      app: tarvik
   template:
     metadata:
       labels:
-        app: docsclaw
+        app: tarvik
     spec:
       securityContext:
         runAsNonRoot: true
       initContainers:
         - name: seed-workspace
-          image: ghcr.io/redhat-et/docsclaw:latest
+          image: ghcr.io/redhat-et/tarvik:latest
           command: ["sh", "-c", "for f in /openclaw-files/*.md; do [ -e \"$f\" ] && cp \"$f\" /workspace/; done; true"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -113,8 +113,8 @@ spec:
             - name: workspace
               mountPath: /workspace
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw:latest
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik:latest
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -132,7 +132,7 @@ spec:
             - containerPort: 8100
               name: health
           env:
-            - name: DOCSCLAW_SERVICE_PORT
+            - name: TARVIK_SERVICE_PORT
               value: "8000"
           envFrom:
             - secretRef:
@@ -165,10 +165,10 @@ spec:
       volumes:
         - name: agent-config
           configMap:
-            name: docsclaw-config
+            name: tarvik-config
         - name: openclaw-files
           configMap:
-            name: docsclaw-workspace
+            name: tarvik-workspace
         - name: workspace
           emptyDir: {}
 
@@ -176,12 +176,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: docsclaw
+  name: tarvik
   labels:
-    app: docsclaw
+    app: tarvik
 spec:
   selector:
-    app: docsclaw
+    app: tarvik
   ports:
     - port: 8000
       targetPort: 8000
@@ -191,15 +191,15 @@ spec:
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
-  name: docsclaw
+  name: tarvik
   annotations:
     haproxy.router.openshift.io/timeout: 120s
   labels:
-    app: docsclaw
+    app: tarvik
 spec:
   to:
     kind: Service
-    name: docsclaw
+    name: tarvik
   port:
     targetPort: http
   tls:

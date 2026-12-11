@@ -63,7 +63,7 @@ data:
         - fetch_document
       workspace: /workspace
     document_services:
-      security: http://document-service.panni-docsclaw.svc:8080
+      security: http://document-service.panni-tarvik.svc:8080
     loop:
       max_iterations: 10
 
@@ -100,8 +100,8 @@ spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw:latest
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik:latest
           args:
             - serve
             - --llm-timeout

@@ -1,6 +1,6 @@
 # Batch processing demo
 
-Conference demo showcasing DocsClaw's lightweight agent runtime
+Conference demo showcasing Tarvik's lightweight agent runtime
 through three business scenarios running on OpenShift.
 
 ## What this shows
@@ -19,15 +19,15 @@ cluster footprint: under 200 MiB.
 
 | Image | Tools | Purpose |
 | ----- | ----- | ------- |
-| `docsclaw-hr` | pdftotext | Resume PDF extraction |
-| `docsclaw-security` | jq, csvtool | Vuln report parsing |
-| `docsclaw-finance` | ssconvert | Spreadsheet conversion |
+| `tarvik-hr` | pdftotext | Resume PDF extraction |
+| `tarvik-security` | jq, csvtool | Vuln report parsing |
+| `tarvik-finance` | ssconvert | Spreadsheet conversion |
 
 ## Prerequisites
 
 - OpenShift 4.20+ cluster with `oc` CLI
 - An LLM API key (set `LLM_API_KEY` env var)
-- `docsclaw` binary (for `batch` subcommand)
+- `tarvik` binary (for `batch` subcommand)
 - `python3` (for data generation)
 - document-service deployed in each namespace
 
@@ -51,7 +51,7 @@ act individually:
 # Act 1: HR (parallel fan-out)
 oc apply -f demo/batch/namespace-setup.yaml
 scripts/seed-demo-data.sh --scenario hr --url http://...
-docsclaw batch --agents ... --documents ... --output results.csv
+tarvik batch --agents ... --documents ... --output results.csv
 
 # Act 2: Security (single agent)
 oc apply -f demo/batch/security/deployment.yaml

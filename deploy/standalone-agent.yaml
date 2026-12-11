@@ -1,8 +1,8 @@
-# Standalone docsclaw deployment — a ConfigMap-driven agentic runtime.
+# Standalone tarvik deployment — a ConfigMap-driven agentic runtime.
 # No external identity or policy sidecars.
 #
 # Prerequisites:
-#   oc new-project docsclaw   (or use any namespace)
+#   oc new-project tarvik   (or use any namespace)
 #
 # Configure LLM provider (pick ONE):
 #
@@ -29,7 +29,7 @@
 #   oc apply -f standalone-agent.yaml
 #
 # Test:
-#   curl -X POST https://$(oc get route docsclaw -o jsonpath='{.spec.host}')/a2a \
+#   curl -X POST https://$(oc get route tarvik -o jsonpath='{.spec.host}')/a2a \
 #     -H "Content-Type: application/json" \
 #     -d '{"jsonrpc":"2.0","method":"message/send","id":"1",
 #          "params":{"message":{"messageId":"m1","role":"user",
@@ -39,7 +39,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-config
+  name: tarvik-config
 data:
   system-prompt.txt: |
     You are a helpful research assistant with access to tools.
@@ -53,11 +53,11 @@ data:
     Be concise in your responses. Show your work.
   agent-card.json: |
     {
-      "name": "docsclaw",
+      "name": "tarvik",
       "description": "Standalone research agent with tool-use capabilities",
       "version": "2.0.0",
       "protocolVersion": "0.3.0",
-      "url": "http://docsclaw:8000",
+      "url": "http://tarvik:8000",
       "skills": [
         {
           "id": "research",
@@ -89,24 +89,24 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: docsclaw
+  name: tarvik
   labels:
-    app: docsclaw
+    app: tarvik
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: docsclaw
+      app: tarvik
   template:
     metadata:
       labels:
-        app: docsclaw
+        app: tarvik
     spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw:2e4171a
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik:2e4171a
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -124,11 +124,11 @@ spec:
             - containerPort: 8100
               name: health
           env:
-            - name: DOCSCLAW_SERVICE_PORT
+            - name: TARVIK_SERVICE_PORT
               value: "8000"
             # Fallback workspace directory — used only when
             # agent-config.yaml does not set tools.workspace:
-            # - name: DOCSCLAW_WORKSPACE
+            # - name: TARVIK_WORKSPACE
             #   value: "/data/agent"
           envFrom:
             - secretRef:
@@ -161,7 +161,7 @@ spec:
       volumes:
         - name: agent-config
           configMap:
-            name: docsclaw-config
+            name: tarvik-config
         - name: workspace
           emptyDir: {}
 
@@ -169,12 +169,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: docsclaw
+  name: tarvik
   labels:
-    app: docsclaw
+    app: tarvik
 spec:
   selector:
-    app: docsclaw
+    app: tarvik
   ports:
     - port: 8000
       targetPort: 8000
@@ -184,15 +184,15 @@ spec:
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
-  name: docsclaw
+  name: tarvik
   annotations:
     haproxy.router.openshift.io/timeout: 120s
   labels:
-    app: docsclaw
+    app: tarvik
 spec:
   to:
     kind: Service
-    name: docsclaw
+    name: tarvik
   port:
     targetPort: http
   tls:

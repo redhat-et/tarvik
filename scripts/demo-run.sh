@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEMO_DIR="$SCRIPT_DIR/../demo/batch"
 WORKER_COUNT=${WORKER_COUNT:-10}
 
-echo "=== DocsClaw Batch Processing Demo ==="
+echo "=== Tarvik Batch Processing Demo ==="
 echo ""
 
 # --- Act 0: Setup ---
@@ -81,7 +81,7 @@ echo "  Agents: $WORKER_COUNT"
 echo "  Documents: 100 resumes"
 echo ""
 
-docsclaw batch \
+tarvik batch \
     --agents "$AGENTS" \
     --documents "$DOC_LIST" \
     --context-doc DOC-JD001 \

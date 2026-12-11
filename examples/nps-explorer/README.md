@@ -1,6 +1,6 @@
 # NPS Explorer agent
 
-A DocsClaw agent that answers questions about U.S. national parks
+A Tarvik agent that answers questions about U.S. national parks
 using the [National Park Service REST API][nps-api].
 This example demonstrates three common patterns:
 
@@ -94,16 +94,16 @@ agent which endpoints exist, what parameters they accept, and how to
 authenticate — so it can construct correct requests without hardcoded
 logic. The LLM typically pipes responses through `jq` for parsing.
 
-Both `curl` and `jq` are included in the DocsClaw container image.
+Both `curl` and `jq` are included in the Tarvik container image.
 You can verify this locally:
 
 ```bash
-podman run --rm --entrypoint curl ghcr.io/redhat-et/docsclaw:latest -V
-podman run --rm --entrypoint jq ghcr.io/redhat-et/docsclaw:latest --version
+podman run --rm --entrypoint curl ghcr.io/redhat-et/tarvik:latest -V
+podman run --rm --entrypoint jq ghcr.io/redhat-et/tarvik:latest --version
 ```
 
 ```text
-User question → DocsClaw → reads NPS skill → exec(curl) → NPS API
+User question → Tarvik → reads NPS skill → exec(curl) → NPS API
                                                 ↓
                          formats response ← JSON response
 ```

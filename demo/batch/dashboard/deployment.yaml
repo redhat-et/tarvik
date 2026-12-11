@@ -76,7 +76,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: dashboard
-          image: ghcr.io/redhat-et/docsclaw-dashboard:latest
+          image: ghcr.io/redhat-et/tarvik-dashboard:latest
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

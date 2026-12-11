@@ -1,6 +1,6 @@
 ## Context
 
-DocsClaw Phase 1 runs each agent in an OpenShell sandbox as an outbound-only
+Tarvik Phase 1 runs each agent in an OpenShell sandbox as an outbound-only
 process. Phase 2 exposes agents to each other through
 `openshell service expose` and lets them call peers over A2A.
 
@@ -34,7 +34,7 @@ it. WP09 through WP13 implement the change.
   This needs an OpenShell request-bound grant feature and is tracked in the
   v2 demo roadmap.
 - Message buses, A2A push notifications, and streaming.
-- An A2A adapter for non-DocsClaw agents; `pkg/inboundauth` stays reusable
+- An A2A adapter for non-Tarvik agents; `pkg/inboundauth` stays reusable
   for that later project.
 - Signed AgentCard verification (WP13) is optional and does not block merge.
 
@@ -84,7 +84,7 @@ caller can never learn more than the first failure.
 
 Body: `{"error":"<code>","error_description":"<short text>"}` with
 `Content-Type: application/json`. A 401 response carries
-`WWW-Authenticate: Bearer realm="docsclaw", error="<code>"`. An
+`WWW-Authenticate: Bearer realm="tarvik", error="<code>"`. An
 `insufficient_scope` response also carries `scope="<required scopes>"`.
 
 *Alternative considered:* a single `401 access_denied`. Rejected because the

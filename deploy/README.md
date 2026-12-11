@@ -2,7 +2,7 @@
 
 ## LLM provider configuration
 
-DocsClaw supports three LLM providers. All configuration is carried in
+Tarvik supports three LLM providers. All configuration is carried in
 a single Kubernetes Secret named `llm-secret`, injected via `envFrom`.
 
 | Provider | `LLM_PROVIDER` | `LLM_BASE_URL` required? | Example models |
@@ -44,7 +44,7 @@ cp environments/anthropic_example.env environments/anthropic.env
 # Edit anthropic.env with your API key
 source environments/anthropic.env
 
-./bin/docsclaw serve --config-dir testdata/standalone
+./bin/tarvik serve --config-dir testdata/standalone
 ```
 
 ## OpenShift / Kubernetes
@@ -52,7 +52,7 @@ source environments/anthropic.env
 1. Create a namespace and the LLM secret (see above):
 
 ```bash
-oc new-project docsclaw
+oc new-project tarvik
 oc apply -f secrets/anthropic.yaml   # or openai.yaml / maas.yaml
 ```
 
@@ -110,8 +110,8 @@ not the same image as the default agent image.
 
 | Property | Value |
 |----------|-------|
-| Tag | `ghcr.io/redhat-et/docsclaw:<version>-openshell` |
-| Binary | `/usr/local/bin/docsclaw` (no symlink) |
+| Tag | `ghcr.io/redhat-et/tarvik:<version>-openshell` |
+| Binary | `/usr/local/bin/tarvik` (no symlink) |
 | User | UID 1001, GID 1001 |
 | Working directory | `/workspace` (default, writable); `/sandbox` is created too |
 | Base | UBI 10.3 minimal (includes `bash`, `sleep`, and `tar`) |
@@ -124,7 +124,7 @@ created from an image declaring `USER 1001:0` fails with
 OpenShell's `sandbox exec` runs commands through `bash -lc`, and the
 harness keeps the sandbox alive with `sleep infinity`, so the image ships
 both. Provider profiles bind credentials to the binary path, so the
-binary must stay at `/usr/local/bin/docsclaw`.
+binary must stay at `/usr/local/bin/tarvik`.
 
 `serve` defaults to `/workspace`. OpenShell treats a `WORKDIR` other than
 `/` or `/sandbox` as the sandbox workspace, so it must exist and be
@@ -149,22 +149,22 @@ openshell sandbox upload --no-git-ignore <sandbox> ./my-agent /sandbox
 For a read-only root filesystem, mount a volume at the workspace path:
 
 ```bash
-podman run -d --name dc-os -v docsclaw-ws:/workspace docsclaw:dev-openshell
+podman run -d --name dc-os -v tarvik-ws:/workspace tarvik:dev-openshell
 ```
 
 Build it locally:
 
 ```bash
 make image-openshell
-podman run -d --name dc-os docsclaw:dev-openshell
-podman exec dc-os docsclaw --version
+podman run -d --name dc-os tarvik:dev-openshell
+podman exec dc-os tarvik --version
 podman rm -f dc-os
 ```
 
 ## Running in an OpenShell sandbox
 
 The supervisor resolves provider credentials at the network boundary. The
-workload only sees an opaque placeholder, so DocsClaw validates that the key
+workload only sees an opaque placeholder, so Tarvik validates that the key
 is non-empty and nothing else.
 
 | Variable | Value in a sandbox |
@@ -181,18 +181,18 @@ injected through `SSL_CERT_FILE`, which Go reads automatically.
 Run a single prompt without starting a server:
 
 ```bash
-docsclaw ask --config-dir /workspace/my-agent --trace "Summarize DOC-001 from engineering"
+tarvik ask --config-dir /workspace/my-agent --trace "Summarize DOC-001 from engineering"
 ```
 
 The answer goes to stdout and every log line and trace entry goes to stderr,
-so `answer=$(docsclaw ask ...)` captures only the answer. `--trace` prints
+so `answer=$(tarvik ask ...)` captures only the answer. `--trace` prints
 `→ fetch_document {...}` before the call and `← fetch_document ok: ...` after
 it.
 
 ## Inbound authentication
 
 OpenShell's `bearer-passthrough` forwards one bearer token but also admits
-requests without one, so DocsClaw verifies the token itself when
+requests without one, so Tarvik verifies the token itself when
 `inbound_auth` is enabled:
 
 ```yaml
@@ -222,7 +222,7 @@ fall back to the caller-supplied session ID.
 as one trust domain. Session history is identity-keyed, but the workspace —
 files and `MEMORY.md` — is shared by every caller of the process, so one
 instance must not serve mutually untrusted callers. Multi-tenancy belongs to
-the infrastructure, not to DocsClaw. When running more than one tenant, give
+the infrastructure, not to Tarvik. When running more than one tenant, give
 each its own instance and verify they do not share a workspace directory or a
 volume/PVC — that isolation is what the trust model relies on.
 

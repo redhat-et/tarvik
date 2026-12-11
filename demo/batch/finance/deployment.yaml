@@ -61,7 +61,7 @@ data:
         - fetch_document
       workspace: /workspace
     document_services:
-      finance: http://document-service.panni-docsclaw.svc:8080
+      finance: http://document-service.panni-tarvik.svc:8080
     loop:
       max_iterations: 15
 
@@ -102,8 +102,8 @@ spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw:latest
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik:latest
           args:
             - serve
           ports:

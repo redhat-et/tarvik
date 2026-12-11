@@ -1,6 +1,6 @@
 # Skill Playground — Deployment, Service, and Route
 #
-# Deploys a generic DocsClaw agent with a single draft skill that
+# Deploys a generic Tarvik agent with a single draft skill that
 # can be updated without redeploying the entire stack. See README.md
 # for the two update paths (auto-sync vs rollout restart).
 #
@@ -31,9 +31,9 @@ spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
+        - name: tarvik
           # Pin to a specific version for production (e.g., :v0.9.4)
-          image: ghcr.io/redhat-et/docsclaw:latest
+          image: ghcr.io/redhat-et/tarvik:latest
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

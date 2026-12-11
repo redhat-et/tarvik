@@ -3,7 +3,7 @@
 ### Requirement: OpenShell-compatible image layout
 
 The published OpenShell image SHALL place the binary at
-`/usr/local/bin/docsclaw` with no symlink, run as a non-root user, and
+`/usr/local/bin/tarvik` with no symlink, run as a non-root user, and
 provide a writable workspace at the path `serve` defaults to, currently
 `/workspace`. The image SHALL include
 `bash` and a `sleep` implementation that accepts `infinity`.
@@ -11,19 +11,19 @@ provide a writable workspace at the path `serve` defaults to, currently
 #### Scenario: Harness can exec into the image
 
 - **WHEN** the v2 harness starts the image with `-- sleep infinity` and
-  execs `docsclaw --version` through the default login shell
+  execs `tarvik --version` through the default login shell
 - **THEN** the command SHALL run as a non-root UID and print a version
 
 #### Scenario: Provider profile path matches the binary
 
-- **WHEN** an OpenShell provider profile lists `/usr/local/bin/docsclaw`
+- **WHEN** an OpenShell provider profile lists `/usr/local/bin/tarvik`
   in its `binaries`
 - **THEN** the binary SHALL be a real file at that path, not a symlink
 
 ### Requirement: Release publishes the OpenShell variant
 
 The release workflow SHALL publish a multi-architecture image tagged
-`ghcr.io/redhat-et/docsclaw:<version>-openshell`.
+`ghcr.io/redhat-et/tarvik:<version>-openshell`.
 
 #### Scenario: Release builds both architectures
 
