@@ -40,7 +40,8 @@ func Validate(sc SkillCard) error {
 	switch sc.APIVersion {
 	case "":
 		return fmt.Errorf("apiVersion is required")
-	case "tarvik.io/v1alpha1":
+	// docsclaw.io/v1alpha1: legacy value carried by skill images published before the rename.
+	case "tarvik.io/v1alpha1", "docsclaw.io/v1alpha1":
 		// supported
 	default:
 		return fmt.Errorf("unsupported apiVersion %q (expected tarvik.io/v1alpha1)", sc.APIVersion)

@@ -84,6 +84,33 @@ func TestValidateValid(t *testing.T) {
 	}
 }
 
+func TestValidateAcceptsLegacyAPIVersion(t *testing.T) {
+	sc := SkillCard{
+		APIVersion: "docsclaw.io/v1alpha1",
+		Kind:       "SkillCard",
+		Metadata: SkillCardMeta{
+			Name:        "legacy-skill",
+			Namespace:   "example",
+			Ref:         "quay.io/docsclaw/skill-legacy:v1.0.0",
+			Version:     "v1.0.0",
+			Description: "A skill card published before the Tarvik rename",
+			Author:      "Test Author",
+		},
+	}
+	if err := Validate(sc); err != nil {
+		t.Errorf("Validate rejected legacy apiVersion: %v", err)
+	}
+
+	sc.APIVersion = "example.com/v1"
+	err := Validate(sc)
+	if err == nil {
+		t.Fatal("Validate accepted unknown apiVersion example.com/v1")
+	}
+	if !strings.Contains(err.Error(), "tarvik.io/v1alpha1") {
+		t.Errorf("error should name tarvik.io/v1alpha1 as expected, got: %v", err)
+	}
+}
+
 func TestValidateMissingName(t *testing.T) {
 	sc := SkillCard{
 		APIVersion: "tarvik.io/v1alpha1",
