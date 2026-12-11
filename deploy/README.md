@@ -49,6 +49,11 @@ source environments/anthropic.env
 
 ## OpenShift / Kubernetes
 
+> **Upgrading from DocsClaw:** the default ServiceAccount is now
+> `tarvik-agent` (was `docsclaw-agent`). Update RoleBindings and SCC grants
+> that name the old one, or set `spec.deploy.serviceAccount: docsclaw-agent`
+> in the manifest.
+
 1. Create a namespace and the LLM secret (see above):
 
 ```bash

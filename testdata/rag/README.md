@@ -133,15 +133,15 @@ Look for this log line confirming RAG is wired up:
 RAG search enabled  backend=weaviate collection=Docs
 ```
 
-## 6. Test via chat
+## 6. Test with the a2a CLI
 
 In another terminal:
 
 ```bash
-go run ./cmd/tarvik chat --agent-url http://localhost:8088
+a2a send http://localhost:8088 "What is Tarvik?"
 ```
 
-Try these queries (the sample data covers Tarvik, A2A, MCP, SPIFFE,
+Try these queries with `a2a send` (the sample data covers Tarvik, A2A, MCP, SPIFFE,
 OPA, Weaviate, and RAG):
 
 | Query | Expected behavior |

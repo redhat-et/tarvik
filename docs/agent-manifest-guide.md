@@ -193,6 +193,12 @@ The deploy command:
    Deployment YAML
 4. Prints to stdout for piping to `oc apply`
 
+> **Upgrading from DocsClaw:** the default ServiceAccount is now
+> `tarvik-agent` (was `docsclaw-agent`). RoleBindings and SCC grants that
+> name `docsclaw-agent` do not apply to the new pods. Either update them
+> to `tarvik-agent`, or set `spec.deploy.serviceAccount: docsclaw-agent`
+> in the manifest to keep the old identity.
+
 Alternatively, write to files and apply separately:
 
 ```bash
