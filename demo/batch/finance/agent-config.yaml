@@ -4,7 +4,7 @@ tools:
   workspace: /workspace
 
 document_services:
-  finance: http://document-service.panni-docsclaw.svc:8080
+  finance: http://document-service.panni-tarvik.svc:8080
 
 loop:
   max_iterations: 15

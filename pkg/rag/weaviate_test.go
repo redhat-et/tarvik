@@ -31,7 +31,7 @@ func TestWeaviateSearch(t *testing.T) {
 				"Get": map[string]any{
 					"Docs": []any{
 						map[string]any{
-							"content": "DocsClaw is a lightweight agent runtime.",
+							"content": "Tarvik is a lightweight agent runtime.",
 							"_additional": map[string]any{
 								"id":       "abc-123",
 								"distance": 0.1,
@@ -68,7 +68,7 @@ func TestWeaviateSearch(t *testing.T) {
 	if chunks[0].ID != "abc-123" {
 		t.Errorf("chunk[0].ID = %q, want %q", chunks[0].ID, "abc-123")
 	}
-	if chunks[0].Text != "DocsClaw is a lightweight agent runtime." {
+	if chunks[0].Text != "Tarvik is a lightweight agent runtime." {
 		t.Errorf("chunk[0].Text = %q", chunks[0].Text)
 	}
 	if chunks[0].Score != 0.9 {

@@ -62,7 +62,7 @@ data:
         - fetch_document
       workspace: /workspace
     document_services:
-      security: http://document-service.panni-docsclaw.svc:8080
+      security: http://document-service.panni-tarvik.svc:8080
     loop:
       max_iterations: 10
 

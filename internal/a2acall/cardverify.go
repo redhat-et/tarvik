@@ -23,7 +23,7 @@ import (
 	"github.com/lestrrat-go/jwx/v3/jwa"
 	"github.com/lestrrat-go/jwx/v3/jws"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
+	"github.com/redhat-et/tarvik/internal/egress"
 )
 
 // Agent card verification failures are classified so a2a_call can tell a

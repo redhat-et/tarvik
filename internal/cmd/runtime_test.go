@@ -14,7 +14,7 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2aclient"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 func testConfigDir(t *testing.T, name string) string {

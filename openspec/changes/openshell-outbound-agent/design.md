@@ -1,6 +1,6 @@
 ## Context
 
-DocsClaw currently targets the v1 Zero Trust demo, where Kagenti,
+Tarvik currently targets the v1 Zero Trust demo, where Kagenti,
 AuthBridge, and OPA sidecars sit in front of the agent. The v2 demo runs
 every agent in an NVIDIA OpenShell sandbox: the supervisor brokers
 egress, performs token exchanges, and injects credentials at the network
@@ -160,13 +160,13 @@ UBI micro has no shell. The image provides:
 
 | Element | Value |
 | --- | --- |
-| Binary | `/usr/local/bin/docsclaw`, mode 0755, root-owned, no symlink |
+| Binary | `/usr/local/bin/tarvik`, mode 0755, root-owned, no symlink |
 | User | UID 1001 |
 | Workspace | `/workspace`, the path `serve` defaults to, writable by UID 1001 |
 | Command | `sleep infinity` |
 | Labels | OCI `source`, `description`, `licenses` |
 
-The provider profile must list `/usr/local/bin/docsclaw` in `binaries`,
+The provider profile must list `/usr/local/bin/tarvik` in `binaries`,
 because OpenShell binds credentials to binary paths and pins the first
 observed digest.
 

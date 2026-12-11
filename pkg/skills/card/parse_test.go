@@ -11,7 +11,7 @@ func TestParseValid(t *testing.T) {
 	tmpDir := t.TempDir()
 	skillPath := filepath.Join(tmpDir, "skill.yaml")
 
-	content := `apiVersion: docsclaw.io/v1alpha1
+	content := `apiVersion: tarvik.io/v1alpha1
 kind: SkillCard
 metadata:
   name: test-skill
@@ -67,7 +67,7 @@ spec:
 
 func TestValidateValid(t *testing.T) {
 	sc := SkillCard{
-		APIVersion: "docsclaw.io/v1alpha1",
+		APIVersion: "tarvik.io/v1alpha1",
 		Kind:       "SkillCard",
 		Metadata: SkillCardMeta{
 			Name:        "valid-skill",
@@ -84,9 +84,36 @@ func TestValidateValid(t *testing.T) {
 	}
 }
 
-func TestValidateMissingName(t *testing.T) {
+func TestValidateAcceptsLegacyAPIVersion(t *testing.T) {
 	sc := SkillCard{
 		APIVersion: "docsclaw.io/v1alpha1",
+		Kind:       "SkillCard",
+		Metadata: SkillCardMeta{
+			Name:        "legacy-skill",
+			Namespace:   "example",
+			Ref:         "quay.io/tarvik/skill-legacy:v1.0.0",
+			Version:     "v1.0.0",
+			Description: "A skill card published before the Tarvik rename",
+			Author:      "Test Author",
+		},
+	}
+	if err := Validate(sc); err != nil {
+		t.Errorf("Validate rejected legacy apiVersion: %v", err)
+	}
+
+	sc.APIVersion = "example.com/v1"
+	err := Validate(sc)
+	if err == nil {
+		t.Fatal("Validate accepted unknown apiVersion example.com/v1")
+	}
+	if !strings.Contains(err.Error(), "tarvik.io/v1alpha1") {
+		t.Errorf("error should name tarvik.io/v1alpha1 as expected, got: %v", err)
+	}
+}
+
+func TestValidateMissingName(t *testing.T) {
+	sc := SkillCard{
+		APIVersion: "tarvik.io/v1alpha1",
 		Kind:       "SkillCard",
 		Metadata: SkillCardMeta{
 			Name:        "", // Missing name
@@ -154,7 +181,7 @@ func TestValidateBadName(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sc := SkillCard{
-				APIVersion: "docsclaw.io/v1alpha1",
+				APIVersion: "tarvik.io/v1alpha1",
 				Kind:       "SkillCard",
 				Metadata: SkillCardMeta{
 					Name:        tt.skillName,

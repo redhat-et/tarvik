@@ -25,7 +25,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: document-service
-          image: ghcr.io/redhat-et/docsclaw-document-service:latest
+          image: ghcr.io/redhat-et/tarvik-document-service:latest
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

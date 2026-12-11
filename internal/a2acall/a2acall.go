@@ -16,9 +16,9 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"github.com/redhat-et/docsclaw/internal/bridge"
-	"github.com/redhat-et/docsclaw/internal/egress"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/internal/bridge"
+	"github.com/redhat-et/tarvik/internal/egress"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // Peer is one configured A2A peer the tool may call.

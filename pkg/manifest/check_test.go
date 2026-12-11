@@ -3,8 +3,8 @@ package manifest
 import (
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/catalog"
-	skillcard "github.com/redhat-et/docsclaw/pkg/skills/card"
+	"github.com/redhat-et/tarvik/pkg/catalog"
+	skillcard "github.com/redhat-et/tarvik/pkg/skills/card"
 )
 
 func TestCheckCompatibility_AllSatisfied(t *testing.T) {

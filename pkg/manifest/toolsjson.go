@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/redhat-et/docsclaw/pkg/catalog"
+	"github.com/redhat-et/tarvik/pkg/catalog"
 )
 
 type ToolsJSON struct {

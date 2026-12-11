@@ -2,11 +2,11 @@
 
 The Zero Trust for Agents v2 demo runs every agent inside an NVIDIA
 OpenShell sandbox, where egress is brokered by the supervisor and the
-agent never holds credentials. DocsClaw still carries v1 identity code
+agent never holds credentials. Tarvik still carries v1 identity code
 (SPIFFE, OPA, delegation headers) that is dead in v2 and unsafe in
 places: the A2A document mode forwards the caller's raw bearer token to
 the document service, which is token passthrough. Phase 1 makes
-DocsClaw a well-behaved outbound-only sandbox citizen before Phase 2
+Tarvik a well-behaved outbound-only sandbox citizen before Phase 2
 adds inbound A2A authentication.
 
 ## What Changes
@@ -28,12 +28,12 @@ adds inbound A2A authentication.
 - Report denials precisely: non-2xx document-service responses return
   the HTTP status and JSON `error` field; OpenShell network-policy
   denials are reported as `blocked by sandbox network policy`.
-- Add a one-shot `docsclaw ask --config-dir DIR "prompt"` command with
+- Add a one-shot `tarvik ask --config-dir DIR "prompt"` command with
   an optional `--trace`, sharing one extracted runtime setup with
   `serve`.
 - Add `Containerfile.openshell` and a GoReleaser image variant
-  `ghcr.io/redhat-et/docsclaw:<version>-openshell`: non-root, writable
-  `/workspace`, `bash` and `sleep`, binary at `/usr/local/bin/docsclaw`.
+  `ghcr.io/redhat-et/tarvik:<version>-openshell`: non-root, writable
+  `/workspace`, `bash` and `sleep`, binary at `/usr/local/bin/tarvik`.
 
 ## Capabilities
 

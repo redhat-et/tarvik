@@ -16,7 +16,7 @@ RUN --mount=type=bind,from=registry.access.redhat.com/hi/core-runtime:latest-bui
 USER 65532
 
 ARG TARGETPLATFORM
-COPY --chmod=0755 $TARGETPLATFORM/docsclaw /usr/local/bin/docsclaw
+COPY --chmod=0755 $TARGETPLATFORM/tarvik /usr/local/bin/tarvik
 
-ENTRYPOINT ["docsclaw"]
+ENTRYPOINT ["tarvik"]
 CMD ["serve"]

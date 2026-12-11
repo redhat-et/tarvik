@@ -7,7 +7,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/redhat-et/docsclaw/pkg/catalog"
+	"github.com/redhat-et/tarvik/pkg/catalog"
 )
 
 var containerfileTmpl = template.Must(template.New("containerfile").Parse(`FROM {{ .GoBuilderImage }} AS builder
@@ -18,14 +18,14 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docsclaw ./cmd/docsclaw
+RUN CGO_ENABLED=0 GOOS=linux go build -o /tarvik ./cmd/tarvik
 
 FROM {{ .BaseImage }}
 
-LABEL io.docsclaw.tools/installed="{{ .InstalledCSV }}"
-LABEL io.docsclaw.tools/tier="{{ .HighestTier }}"
-LABEL io.docsclaw.tools/risk-score="{{ .RiskScore }}"
-LABEL io.docsclaw.tools/agent-name="{{ .AgentName }}"
+LABEL io.tarvik.tools/installed="{{ .InstalledCSV }}"
+LABEL io.tarvik.tools/tier="{{ .HighestTier }}"
+LABEL io.tarvik.tools/risk-score="{{ .RiskScore }}"
+LABEL io.tarvik.tools/agent-name="{{ .AgentName }}"
 
 USER root
 {{ if .HasToolBuilder -}}
@@ -42,16 +42,16 @@ RUN --mount=type=bind,from={{ .ToolBuilderImage }},target=/builder \
     --setopt=tsflags=nodocs \
     {{ .PackageList }}
 {{ end -}}
-RUN mkdir -p /etc/docsclaw
+RUN mkdir -p /etc/tarvik
 USER 65532
 
 WORKDIR /app
-COPY --from=builder /docsclaw /app/docsclaw
-COPY tools.json /etc/docsclaw/tools.json
+COPY --from=builder /tarvik /app/tarvik
+COPY tools.json /etc/tarvik/tools.json
 
 EXPOSE 8000
 
-ENTRYPOINT ["/app/docsclaw"]
+ENTRYPOINT ["/app/tarvik"]
 CMD ["serve"]
 `))
 

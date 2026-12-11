@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 type mcpTool struct {

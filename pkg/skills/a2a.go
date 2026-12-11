@@ -102,7 +102,7 @@ func deriveTags(sy SkillYAML) []string {
 		return sy.Metadata.Tags
 	}
 
-	// Fall back to deriving from namespace/author/tools (docsclaw format)
+	// Fall back to deriving from namespace/author/tools (tarvik format)
 	var tags []string
 	if sy.Metadata.Namespace != "" {
 		tags = append(tags, sy.Metadata.Namespace)

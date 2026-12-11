@@ -47,7 +47,7 @@ fi
 
 echo "==> Ingesting sample documents..."
 docs=(
-  "DocsClaw is a lightweight A2A-compatible agent runtime written in Go."
+  "Tarvik is a lightweight A2A-compatible agent runtime written in Go."
   "The A2A protocol defines how agents communicate task requests and results."
   "MCP servers expose tools that agents can discover and call dynamically."
   "SPIFFE provides workload identity using X.509 SVIDs in zero-trust environments."
@@ -81,4 +81,4 @@ curl -s -X POST "${WEAVIATE_URL}/v1/graphql" \
   -d '{"query": "{ Get { Docs(nearText: {concepts: [\"agent identity\"]}, limit: 2) { content _additional { distance } } } }"}' \
   | prettyjson
 echo ""
-echo "==> Done. Weaviate is ready for DocsClaw."
+echo "==> Done. Weaviate is ready for Tarvik."

@@ -4,13 +4,13 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -o docsclaw ./cmd/docsclaw
+RUN CGO_ENABLED=0 go build -o tarvik ./cmd/tarvik
 
 FROM registry.access.redhat.com/hi/core-runtime:latest
 
-COPY --from=builder /build/docsclaw /usr/local/bin/docsclaw
+COPY --from=builder /build/tarvik /usr/local/bin/tarvik
 
 EXPOSE 8000 8100
 
-ENTRYPOINT ["docsclaw"]
+ENTRYPOINT ["tarvik"]
 CMD ["serve"]

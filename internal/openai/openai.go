@@ -16,9 +16,9 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
-	"github.com/redhat-et/docsclaw/internal/telemetry"
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/internal/egress"
+	"github.com/redhat-et/tarvik/internal/telemetry"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 func init() {

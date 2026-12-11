@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 // StreamResponse writes an SSE-streamed chat completion response.

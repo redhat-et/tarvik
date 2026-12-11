@@ -1,0 +1,26 @@
+# Tarvik
+
+> Tarvik (formerly DocsClaw) is a lean, secure agent runtime: one static Go binary
+> that turns any LLM into a tool-using, A2A-compatible agent. An agent is a config
+> directory (system prompt, agent card, tool settings, skills), not code. Built for
+> business tasks such as finance, HR, marketing and compliance, and for OpenShift.
+> No Python or Node runtime; about 10 MiB per pod.
+
+"Tarvik" is Estonian for the implement you need for a job: a tool, not a persona.
+
+## Docs
+
+- [Getting started](https://tarvik.dev/getting-started.html): install, config directory, run and query an agent
+- [Demos](https://tarvik.dev/demos.html): ready-made agent configurations
+- [Full reference for agents](https://tarvik.dev/llms-full.txt): config schema, CLI, endpoints, tools
+
+## Source
+
+- [GitHub repository](https://github.com/redhat-et/tarvik)
+- [Releases](https://github.com/redhat-et/tarvik/releases)
+- [Container image](https://ghcr.io/redhat-et/tarvik)
+
+## Optional
+
+- [Introductory slide deck](https://tarvik.dev/slides/tarvik-intro.html)
+- [OCI skill images](https://skillimage.dev): package, sign and mount skills as OCI images

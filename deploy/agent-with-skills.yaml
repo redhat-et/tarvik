@@ -1,11 +1,11 @@
-# DocsClaw with skills — demonstrates SKILL.md loading.
+# Tarvik with skills — demonstrates SKILL.md loading.
 #
 # This example adds two skills (url-summary, code-review) to the
 # base agent. Skills are mounted as ConfigMaps into the config
-# directory where DocsClaw discovers them at startup.
+# directory where Tarvik discovers them at startup.
 #
 # Prerequisites:
-#   oc new-project docsclaw
+#   oc new-project tarvik
 #
 # Configure LLM provider (pick ONE):
 #
@@ -31,7 +31,7 @@
 #   oc apply -f agent-with-skills.yaml
 #
 # Test:
-#   ROUTE=$(oc get route docsclaw-skills -o jsonpath='{.spec.host}')
+#   ROUTE=$(oc get route tarvik-skills -o jsonpath='{.spec.host}')
 #
 #   # Summarize a web page using the url-summary skill
 #   curl -X POST https://$ROUTE/a2a \
@@ -45,13 +45,13 @@
 #     -H "Content-Type: application/json" \
 #     -d '{"jsonrpc":"2.0","method":"message/send","id":"1",
 #          "params":{"message":{"messageId":"m2","role":"user",
-#          "parts":[{"kind":"text","text":"Use the code-review skill to review /app/docsclaw"}]}}}'
+#          "parts":[{"kind":"text","text":"Use the code-review skill to review /app/tarvik"}]}}}'
 
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-skills-config
+  name: tarvik-skills-config
 data:
   system-prompt.txt: |
     You are a research assistant with access to tools and skills.
@@ -67,11 +67,11 @@ data:
     Be concise in your responses. Show your work.
   agent-card.json: |
     {
-      "name": "docsclaw-skills",
+      "name": "tarvik-skills",
       "description": "Research agent with URL summary and code review skills",
       "version": "2.0.0",
       "protocolVersion": "0.3.0",
-      "url": "http://docsclaw-skills:8000",
+      "url": "http://tarvik-skills:8000",
       "skills": [
         {
           "id": "url-summary",
@@ -110,7 +110,7 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-skill-url-summary
+  name: tarvik-skill-url-summary
 data:
   SKILL.md: |
     ---
@@ -134,7 +134,7 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: docsclaw-skill-code-review
+  name: tarvik-skill-code-review
 data:
   SKILL.md: |
     ---
@@ -159,24 +159,24 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: docsclaw-skills
+  name: tarvik-skills
   labels:
-    app: docsclaw-skills
+    app: tarvik-skills
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: docsclaw-skills
+      app: tarvik-skills
   template:
     metadata:
       labels:
-        app: docsclaw-skills
+        app: tarvik-skills
     spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw:2e4171a
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik:latest
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -194,7 +194,7 @@ spec:
             - containerPort: 8100
               name: health
           env:
-            - name: DOCSCLAW_SERVICE_PORT
+            - name: TARVIK_SERVICE_PORT
               value: "8000"
           envFrom:
             - secretRef:
@@ -233,13 +233,13 @@ spec:
       volumes:
         - name: agent-config
           configMap:
-            name: docsclaw-skills-config
+            name: tarvik-skills-config
         - name: skill-url-summary
           configMap:
-            name: docsclaw-skill-url-summary
+            name: tarvik-skill-url-summary
         - name: skill-code-review
           configMap:
-            name: docsclaw-skill-code-review
+            name: tarvik-skill-code-review
         - name: workspace
           emptyDir: {}
 
@@ -247,12 +247,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: docsclaw-skills
+  name: tarvik-skills
   labels:
-    app: docsclaw-skills
+    app: tarvik-skills
 spec:
   selector:
-    app: docsclaw-skills
+    app: tarvik-skills
   ports:
     - port: 8000
       targetPort: 8000
@@ -262,15 +262,15 @@ spec:
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
-  name: docsclaw-skills
+  name: tarvik-skills
   annotations:
     haproxy.router.openshift.io/timeout: 120s
   labels:
-    app: docsclaw-skills
+    app: tarvik-skills
 spec:
   to:
     kind: Service
-    name: docsclaw-skills
+    name: tarvik-skills
   port:
     targetPort: http
   tls:

@@ -9,8 +9,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/redhat-et/docsclaw/pkg/catalog"
-	"github.com/redhat-et/docsclaw/pkg/manifest"
+	"github.com/redhat-et/tarvik/pkg/catalog"
+	"github.com/redhat-et/tarvik/pkg/manifest"
 )
 
 var buildCmd = &cobra.Command{
@@ -22,9 +22,9 @@ Reads an agent manifest, validates tools against the catalog, checks skill
 compatibility, and generates Containerfile + K8s manifests.
 
 Examples:
-  docsclaw build --manifest agent-manifest.yaml --output ./build
-  docsclaw build --manifest agent-manifest.yaml --dry-run
-  docsclaw build --manifest agent-manifest.yaml --only containerfile > Containerfile
+  tarvik build --manifest agent-manifest.yaml --output ./build
+  tarvik build --manifest agent-manifest.yaml --dry-run
+  tarvik build --manifest agent-manifest.yaml --only containerfile > Containerfile
 `,
 	RunE: runBuild,
 }

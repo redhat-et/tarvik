@@ -4,8 +4,8 @@
 # builds with --pull=newer so UBI's CVE rebuilds are picked up.
 FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3
 
-LABEL org.opencontainers.image.source="https://github.com/redhat-et/docsclaw" \
-      org.opencontainers.image.description="DocsClaw agent runtime for NVIDIA OpenShell sandboxes" \
+LABEL org.opencontainers.image.source="https://github.com/redhat-et/tarvik" \
+      org.opencontainers.image.description="Tarvik agent runtime for NVIDIA OpenShell sandboxes" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 USER root
@@ -18,7 +18,7 @@ RUN microdnf install -y tar && microdnf clean all
 # OpenShell provider profiles bind credentials to this exact binary path and
 # pin the first observed digest, so copy to the real path with no symlink.
 ARG TARGETPLATFORM
-COPY --chmod=0755 --chown=root:root $TARGETPLATFORM/docsclaw /usr/local/bin/docsclaw
+COPY --chmod=0755 --chown=root:root $TARGETPLATFORM/tarvik /usr/local/bin/tarvik
 
 # serve defaults to /workspace. OpenShell treats a non-/sandbox WORKDIR as the
 # sandbox workspace, so it must exist and be writable by the runtime user.

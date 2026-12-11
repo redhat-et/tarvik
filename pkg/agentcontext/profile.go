@@ -9,7 +9,7 @@ type Profile struct {
 
 // Well-known profile names.
 const (
-	ProfileDocsclaw = "docsclaw"
+	ProfileTarvik   = "tarvik"
 	ProfileOpenClaw = "openclaw"
 	ProfileHermes   = "hermes"
 )
@@ -18,8 +18,8 @@ const (
 // "openclaw" and "hermes" include MEMORY.md because both frameworks use
 // a workspace Markdown file for long-term memory.
 var DefaultProfiles = map[string]Profile{
-	ProfileDocsclaw: {
-		Name:  ProfileDocsclaw,
+	ProfileTarvik: {
+		Name:  ProfileTarvik,
 		Files: []string{"AGENTS.md", "SOUL.md", "USER.md", "IDENTITY.md", "TOOLS.md"},
 	},
 	ProfileOpenClaw: {
@@ -33,13 +33,13 @@ var DefaultProfiles = map[string]Profile{
 }
 
 // ResolveProfile returns the named profile and true if it is a built-in
-// profile. An empty or unknown name returns the docsclaw profile and false.
+// profile. An empty or unknown name returns the tarvik profile and false.
 func ResolveProfile(name string) (Profile, bool) {
 	if name == "" {
-		return DefaultProfiles[ProfileDocsclaw], false
+		return DefaultProfiles[ProfileTarvik], false
 	}
 	if p, ok := DefaultProfiles[name]; ok {
 		return p, true
 	}
-	return DefaultProfiles[ProfileDocsclaw], false
+	return DefaultProfiles[ProfileTarvik], false
 }

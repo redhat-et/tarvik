@@ -1,5 +1,7 @@
 # ADR-0001: Dual OCI format for skill distribution
 
+> DocsClaw was renamed Tarvik in December 2026; this ADR keeps the original names.
+
 ## Status
 
 Accepted

@@ -1,13 +1,13 @@
 # Skill-puller sidecar example
 
-This example shows how to deploy DocsClaw with a skill-puller
+This example shows how to deploy Tarvik with a skill-puller
 sidecar that lets the agent pull skills dynamically at runtime.
 
 ## How it works
 
 The pod has two containers:
 
-- **agent** — runs DocsClaw, mounts `/skills/dynamic` as
+- **agent** — runs Tarvik, mounts `/skills/dynamic` as
   **read-only**
 - **skill-puller** — lightweight HTTP server, mounts the same
   `emptyDir` volume as **read-write**

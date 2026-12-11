@@ -14,11 +14,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/redhat-et/docsclaw/internal/a2acall"
-	"github.com/redhat-et/docsclaw/internal/mcpclient"
-	"github.com/redhat-et/docsclaw/pkg/inboundauth"
-	"github.com/redhat-et/docsclaw/pkg/rag"
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/internal/a2acall"
+	"github.com/redhat-et/tarvik/internal/mcpclient"
+	"github.com/redhat-et/tarvik/pkg/inboundauth"
+	"github.com/redhat-et/tarvik/pkg/rag"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // documentServiceName matches the allowed document_services keys.

@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-NAMESPACE="${1:-panni-docsclaw}"
+NAMESPACE="${1:-panni-tarvik}"
 TEMPLATE_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONTRACTS=(DOC-CTR-V001 DOC-CTR-V002 DOC-CTR-V003 DOC-CTR-V004 DOC-CTR-V005)
 TIMEOUT="120s"

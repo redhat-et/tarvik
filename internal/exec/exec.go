@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/tools"
+	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
 // ExecConfig holds configuration for the exec tool.

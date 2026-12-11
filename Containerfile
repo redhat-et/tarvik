@@ -6,7 +6,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docsclaw ./cmd/docsclaw
+RUN CGO_ENABLED=0 GOOS=linux go build -o /tarvik ./cmd/tarvik
 
 FROM registry.access.redhat.com/hi/core-runtime:latest
 
@@ -26,9 +26,9 @@ RUN --mount=type=bind,from=registry.access.redhat.com/hi/core-runtime:latest-bui
 USER 65532
 
 WORKDIR /app
-COPY --from=builder /docsclaw /app/docsclaw
+COPY --from=builder /tarvik /app/tarvik
 
 EXPOSE 8000
 
-ENTRYPOINT ["/app/docsclaw"]
+ENTRYPOINT ["/app/tarvik"]
 CMD ["serve"]

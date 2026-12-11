@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/redhat-et/docsclaw/pkg/skills"
+	"github.com/redhat-et/tarvik/pkg/skills"
 )
 
 var skillListCmd = &cobra.Command{
 	Use:   "list [skills-dir]",
 	Short: "List locally available skills",
-	Long:  "List skills in a directory. Defaults to ~/.docsclaw/skills/.",
+	Long:  "List skills in a directory. Defaults to ~/.tarvik/skills/.",
 	Args:  cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := ""
@@ -23,7 +23,7 @@ var skillListCmd = &cobra.Command{
 			if err != nil {
 				return fmt.Errorf("get home dir: %w", err)
 			}
-			dir = filepath.Join(home, ".docsclaw", "skills")
+			dir = filepath.Join(home, ".tarvik", "skills")
 		}
 
 		entries, err := os.ReadDir(dir)

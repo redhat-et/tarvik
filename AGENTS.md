@@ -1,4 +1,4 @@
-# DocsClaw — Agent Instructions
+# Tarvik — Agent Instructions
 
 Compact guidance for OpenCode sessions working in this repo. Verify claims against `Makefile`, `go.mod`, and `internal/cmd/` before relying on them.
 
@@ -6,7 +6,7 @@ Compact guidance for OpenCode sessions working in this repo. Verify claims again
 
 ```bash
 make build
-ANTHROPIC_API_KEY=sk-... ./bin/docsclaw serve \
+ANTHROPIC_API_KEY=sk-... ./bin/tarvik serve \
   --config-dir testdata/standalone \
   --listen-plain-http
 ```
@@ -19,7 +19,7 @@ ANTHROPIC_API_KEY=sk-... ./bin/docsclaw serve \
 ## Build and verify
 
 ```bash
-make build              # main binary -> bin/docsclaw
+make build              # main binary -> bin/tarvik
 make build-skill-puller # second binary -> bin/skill-puller
 make test               # go test ./...
 make lint               # golangci-lint run ./... (no config file, defaults)
@@ -33,7 +33,7 @@ make fmt                # gofmt -w .
 
 | Path | What lives here |
 | ---- | --------------- |
-| `cmd/docsclaw/main.go` | Entrypoint; blank-imports `internal/anthropic` and `internal/openai` to trigger provider registration via `init()`. |
+| `cmd/tarvik/main.go` | Entrypoint; blank-imports `internal/anthropic` and `internal/openai` to trigger provider registration via `init()`. |
 | `cmd/skill-puller/main.go` | Sidecar entrypoint for pulling OCI skills. |
 | `internal/cmd/` | Cobra commands (`serve`, `batch`, `build`, `deploy`, `skill`). |
 | `internal/bridge/` | A2A protocol bridge: executor, client, delegation, dynamic/signed agent cards. |
@@ -62,7 +62,7 @@ Key config files in the config directory:
 
 ```bash
 make image              # dev image from Dockerfile (Alpine)
-make image-push         # push to ghcr.io/redhat-et/docsclaw
+make image-push         # push to ghcr.io/redhat-et/tarvik
 make image-security     # hardened image from containers/Containerfile.security
 ```
 
@@ -77,7 +77,7 @@ make image-security     # hardened image from containers/Containerfile.security
 
 ```bash
 # Validate only
-docsclaw build --manifest agent-manifest.yaml --dry-run
+tarvik build --manifest agent-manifest.yaml --dry-run
 
 # Build and push via Makefile
 make agent-build MANIFEST=examples/.../agent.yaml
@@ -85,10 +85,10 @@ make agent-image MANIFEST=... TAG=ghcr.io/org/agent:1.0.0
 make agent-push MANIFEST=... TAG=ghcr.io/org/agent:1.0.0
 
 # Generate K8s manifests with secrets resolved
-docsclaw deploy --manifest agent-manifest.yaml --secret API_KEY=... | oc apply -f -
+tarvik deploy --manifest agent-manifest.yaml --secret API_KEY=... | oc apply -f -
 ```
 
-- `docsclaw build` validates tools against the embedded catalog, computes a risk score/tier, and emits `Containerfile` + `tools.json` (+ K8s if requested).
+- `tarvik build` validates tools against the embedded catalog, computes a risk score/tier, and emits `Containerfile` + `tools.json` (+ K8s if requested).
 - `make agent-build` writes generated files to `build/agent/` and copies `Containerfile.agent` + `tools.json` to the repo root for the image build.
 
 ## ConfigMap generation for OpenShift
@@ -111,7 +111,7 @@ git push --tags
 ```
 
 - Requires the repo secret `HOMEBREW_TAP_TOKEN` for the Homebrew tap.
-- Produces cross-platform binaries, multi-arch images (`ghcr.io/redhat-et/docsclaw:<version>`), and a Homebrew cask.
+- Produces cross-platform binaries, multi-arch images (`ghcr.io/redhat-et/tarvik:<version>`), and a Homebrew cask.
 
 ## Workspace context
 
@@ -119,7 +119,7 @@ When a workspace directory (default `/workspace`) contains Markdown files, they 
 
 | Profile | Files loaded |
 | ------- | ------------ |
-| `docsclaw` (default) | `AGENTS.md`, `SOUL.md`, `USER.md`, `IDENTITY.md`, `TOOLS.md` |
+| `tarvik` (default) | `AGENTS.md`, `SOUL.md`, `USER.md`, `IDENTITY.md`, `TOOLS.md` |
 | `openclaw` | `AGENTS.md`, `SOUL.md`, `USER.md`, `MEMORY.md`, `IDENTITY.md`, `TOOLS.md` |
 | `hermes` | `AGENTS.md`, `SOUL.md`, `USER.md`, `MEMORY.md` |
 
@@ -136,7 +136,7 @@ When a workspace directory (default `/workspace`) contains Markdown files, they 
 | `LLM_PROVIDER` | `anthropic` (default), `openai`, `litellm`. |
 | `LLM_MODEL` | Model override; default is `claude-sonnet-4-6`. |
 | `LLM_BASE_URL` | Base URL for OpenAI-compatible endpoints. |
-| `DOCSCLAW_SESSION_DB` | `memory` (default) or SQLite file path. |
+| `TARVIK_SESSION_DB` | `memory` (default) or SQLite file path. |
 | `AGENT_CARD_SIGNED_PATH` | Optional path to a pre-signed agent card. |
 
 ## Site / docs
@@ -146,7 +146,7 @@ When a workspace directory (default `/workspace`) contains Markdown files, they 
 
 ## Common mistakes to avoid
 
-- Adding a new LLM provider: register it in `pkg/llm/factory.go` and blank-import it in `cmd/docsclaw/main.go`.
+- Adding a new LLM provider: register it in `pkg/llm/factory.go` and blank-import it in `cmd/tarvik/main.go`.
 - Adding a new tool: implement the `tools.Tool` interface and register it in `internal/cmd/serve.go` inside the `toolRegistry != nil` block.
 - Running `make lint` without `golangci-lint` installed; there is no repo-local linter config.
 - Forgetting `--listen-plain-http` in local dev and wondering why the server expects TLS.

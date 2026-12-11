@@ -11,7 +11,7 @@ whitespace.
 
 - **WHEN** a request has no `Authorization` header
 - **THEN** the response SHALL be `401` with `error` `missing_token` and a
-  `WWW-Authenticate: Bearer realm="docsclaw", error="missing_token"` header
+  `WWW-Authenticate: Bearer realm="tarvik", error="missing_token"` header
 
 #### Scenario: Malformed authorization is rejected
 

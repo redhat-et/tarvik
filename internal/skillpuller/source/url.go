@@ -10,7 +10,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/redhat-et/docsclaw/internal/egress"
+	"github.com/redhat-et/tarvik/internal/egress"
 )
 
 const maxSkillSize = 1 << 20 // 1 MiB

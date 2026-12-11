@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/memory"
+	"github.com/redhat-et/tarvik/pkg/memory"
 )
 
 func TestRememberToolRequiresEntry(t *testing.T) {

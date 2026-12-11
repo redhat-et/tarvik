@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 // Session holds the conversation state for a single A2A task.

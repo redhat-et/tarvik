@@ -17,9 +17,9 @@ type authError struct {
 func (e *authError) write(w http.ResponseWriter) {
 	switch {
 	case e.status == http.StatusUnauthorized:
-		w.Header().Set("WWW-Authenticate", `Bearer realm="docsclaw", error="`+e.code+`"`)
+		w.Header().Set("WWW-Authenticate", `Bearer realm="tarvik", error="`+e.code+`"`)
 	case e.code == "insufficient_scope":
-		w.Header().Set("WWW-Authenticate", `Bearer realm="docsclaw", error="insufficient_scope", scope="`+
+		w.Header().Set("WWW-Authenticate", `Bearer realm="tarvik", error="insufficient_scope", scope="`+
 			strings.Join(e.scopes, " ")+`"`)
 	}
 	w.Header().Set("Content-Type", "application/json")

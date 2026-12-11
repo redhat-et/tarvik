@@ -1,6 +1,6 @@
 # NPS Explorer Agent — Deployment, Service, and Route
 #
-# Deploys the DocsClaw agent with:
+# Deploys the Tarvik agent with:
 #   - Agent config from ConfigMap (system prompt, agent card, tool config)
 #   - NPS API skill from a separate ConfigMap
 #   - LLM and NPS API keys from Secrets
@@ -36,9 +36,9 @@ spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
+        - name: tarvik
           # Pin to a specific version for production (e.g., :v0.9.4)
-          image: ghcr.io/redhat-et/docsclaw:latest
+          image: ghcr.io/redhat-et/tarvik:latest
           # Container-level security: full hardened profile
           securityContext:
             allowPrivilegeEscalation: false

@@ -39,7 +39,7 @@
 //	caller_not_allowed        403  azp (or client_id) is not an allowed caller
 //	jwks_unavailable          503  JWKS unreachable and no cached key matches
 //
-// A 401 response carries WWW-Authenticate: Bearer realm="docsclaw",
+// A 401 response carries WWW-Authenticate: Bearer realm="tarvik",
 // error="<code>". An insufficient_scope response also carries
 // scope="<required scopes>".
 //

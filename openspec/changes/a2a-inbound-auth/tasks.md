@@ -52,7 +52,7 @@
 
 ## 5. Two-agent end-to-end proof (WP12)
 
-- [ ] 5.1 Run two DocsClaw processes with a test issuer and have A call B
+- [ ] 5.1 Run two Tarvik processes with a test issuer and have A call B
   through `a2a_call`
 - [ ] 5.2 Assert B logs the verified `sub`, `azp`, `scope`, and `aud`
 - [ ] 5.3 Assert with a fake LLM provider that the raw token never appears in

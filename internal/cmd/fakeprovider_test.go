@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/redhat-et/docsclaw/pkg/llm"
+	"github.com/redhat-et/tarvik/pkg/llm"
 )
 
 type completeCall struct {

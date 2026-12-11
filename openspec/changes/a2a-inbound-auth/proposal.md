@@ -5,7 +5,7 @@ unchanged, but it also admits requests that carry no token at all. An agent
 exposed this way has no authentication unless the application performs it, so
 any client that can reach the gateway can drive the agent and read its session.
 
-Phase 2 makes DocsClaw authenticate incoming A2A and `/v1` calls itself, bind
+Phase 2 makes Tarvik authenticate incoming A2A and `/v1` calls itself, bind
 the verified identity to the session, and call peer agents through the
 supervisor without ever holding a credential.
 

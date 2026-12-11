@@ -90,8 +90,8 @@ spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: docsclaw
-          image: ghcr.io/redhat-et/docsclaw-hr:latest
+        - name: tarvik
+          image: ghcr.io/redhat-et/tarvik-hr:latest
           args:
             - serve
           ports:

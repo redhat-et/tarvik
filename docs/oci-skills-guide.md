@@ -9,7 +9,7 @@ Harbor, Zot) and consumed in two ways:
 - **Platform operators** mount skills as image volumes on
   OpenShift 4.20+ — no init container needed
 
-DocsClaw discovers mounted skills at startup and automatically
+Tarvik discovers mounted skills at startup and automatically
 populates the AgentCard's `skills` array so the A2A endpoint
 reflects runtime-available capabilities.
 
@@ -38,12 +38,12 @@ with YAML frontmatter (name, description) and markdown instructions.
 The `skill.yaml` adds platform-aware metadata:
 
 ```yaml
-apiVersion: docsclaw.io/v1alpha1
+apiVersion: tarvik.io/v1alpha1
 kind: SkillCard
 metadata:
   name: resume-screener
   namespace: official
-  ref: quay.io/docsclaw/skill-resume-screener
+  ref: quay.io/tarvik/skill-resume-screener
   version: 1.0.0
   description: >-
     Screen resumes against a job description. Use when HR
@@ -79,11 +79,11 @@ live in the same registry, typically with different tags.
 ```bash
 # Artifact format — for oras pull / skillctl pull
 skillctl push examples/skills/resume-screener \
-  quay.io/docsclaw/skill-resume-screener:1.0.0
+  quay.io/tarvik/skill-resume-screener:1.0.0
 
 # Image format — for OpenShift image volume mounting
 skillctl push --as-image examples/skills/resume-screener \
-  quay.io/docsclaw/skill-resume-screener:1.0.0-image
+  quay.io/tarvik/skill-resume-screener:1.0.0-image
 ```
 
 See [ADR-0001](adr/0001-oci-skill-dual-format.md) for the design
@@ -112,11 +112,11 @@ skillctl pack --as-image --force -o /tmp/layout \
 ```bash
 # Artifact format (default)
 skillctl push examples/skills/resume-screener \
-  quay.io/docsclaw/skill-resume-screener:1.0.0
+  quay.io/tarvik/skill-resume-screener:1.0.0
 
 # Image format
 skillctl push --as-image examples/skills/resume-screener \
-  quay.io/docsclaw/skill-resume-screener:1.0.0-image
+  quay.io/tarvik/skill-resume-screener:1.0.0-image
 ```
 
 For local registries without TLS:
@@ -129,18 +129,18 @@ skillctl push --tls-verify=false \
 
 ### Pull a skill
 
-With DocsClaw:
+With Tarvik:
 
 ```bash
 skillctl pull -o /tmp/skills \
-  quay.io/docsclaw/skill-resume-screener:1.0.0
+  quay.io/tarvik/skill-resume-screener:1.0.0
 ```
 
-With oras (no DocsClaw needed):
+With oras (no Tarvik needed):
 
 ```bash
 oras pull -o resume-screener \
-  quay.io/docsclaw/skill-resume-screener:1.0.0
+  quay.io/tarvik/skill-resume-screener:1.0.0
 ```
 
 Both produce the same result:
@@ -157,23 +157,23 @@ Show SkillCard metadata without pulling content:
 
 ```bash
 skillctl inspect \
-  quay.io/docsclaw/skill-resume-screener:1.0.0
+  quay.io/tarvik/skill-resume-screener:1.0.0
 ```
 
 ### List and delete local skills
 
-These commands remain in docsclaw (not moved to skillctl):
+These commands remain in tarvik (not moved to skillctl):
 
 ```bash
-docsclaw skill list /tmp/skills
-docsclaw skill delete resume-screener --dir /tmp/skills
+tarvik skill list /tmp/skills
+tarvik skill delete resume-screener --dir /tmp/skills
 ```
 
 ### Verify a skill signature
 
 ```bash
 skillctl verify --key cosign.pub \
-  quay.io/docsclaw/skill-resume-screener:1.0.0
+  quay.io/tarvik/skill-resume-screener:1.0.0
 ```
 
 ## Deploy on OpenShift 4.20+ with image volumes
@@ -188,8 +188,8 @@ metadata:
   name: hr-agent
 spec:
   containers:
-    - name: docsclaw
-      image: ghcr.io/redhat-et/docsclaw:latest
+    - name: tarvik
+      image: ghcr.io/redhat-et/tarvik:latest
       securityContext:
         runAsNonRoot: true
         allowPrivilegeEscalation: false
@@ -201,7 +201,7 @@ spec:
   volumes:
     - name: skill-resume-screener
       image:
-        reference: quay.io/docsclaw/skill-resume-screener:1.0.0-image
+        reference: quay.io/tarvik/skill-resume-screener:1.0.0-image
         pullPolicy: IfNotPresent
 ```
 
@@ -243,7 +243,7 @@ volumeMounts:
     mountPath: /skills/x               # works
 ```
 
-For DocsClaw, set `skills_dir: /skills` in `agent-config.yaml`
+For Tarvik, set `skills_dir: /skills` in `agent-config.yaml`
 (or use the `--skills-dir` CLI flag as an override). Other agent
 frameworks may need an equivalent config option or environment
 variable (e.g., `SKILLS_DIR=/skills`).
@@ -297,7 +297,7 @@ spec:
       image: ghcr.io/redhat-et/skillctl:latest
       command: ["skillctl", "pull",
                 "-o", "/skills",
-                "quay.io/docsclaw/skill-resume-screener:1.0.0"]
+                "quay.io/tarvik/skill-resume-screener:1.0.0"]
       securityContext:
         runAsNonRoot: true
         allowPrivilegeEscalation: false
@@ -307,8 +307,8 @@ spec:
         - mountPath: /skills
           name: skills-pvc
   containers:
-    - name: docsclaw
-      image: ghcr.io/redhat-et/docsclaw:latest
+    - name: tarvik
+      image: ghcr.io/redhat-et/tarvik:latest
       securityContext:
         runAsNonRoot: true
         allowPrivilegeEscalation: false

@@ -1,8 +1,8 @@
-# Agentic Harness Engineering Guide for DocsClaw
+# Agentic Harness Engineering Guide for Tarvik
 
 Condensed from *AI Harness Engineering Interview Preparation
 Handbook* (2026 Edition) by AI Engineering Insider. Adapted for
-the DocsClaw codebase.
+the Tarvik codebase.
 
 ## Core equation
 
@@ -20,7 +20,7 @@ adversarial robustness, and composition.
 
 Every production incident traces to a failure in one of these.
 
-| #   | Layer              | What it owns                                  | DocsClaw location                                    |
+| #   | Layer              | What it owns                                  | Tarvik location                                    |
 | --- | ------------------ | --------------------------------------------- | ---------------------------------------------------- |
 | 1   | Instruction        | System prompt, Skills, prompt versioning      | `system-prompt.txt`, `skills/`, `prompts.json`       |
 | 2   | Tools              | Schemas, registry, dispatch, safety           | `pkg/tools/`, `internal/exec/`, `internal/webfetch/` |
@@ -34,7 +34,7 @@ Every production incident traces to a failure in one of these.
 
 1. **Observability first** --- you cannot improve what you cannot
    see. Add tracing before adding capabilities.
-2. **Execution** --- sandbox and isolation. DocsClaw already has
+2. **Execution** --- sandbox and isolation. Tarvik already has
    workspace restrictions and exec timeouts.
 3. **Tools + Instruction + Memory** --- iterate together. Start
    with two tools, a paragraph system prompt, and a scratchpad.
@@ -85,7 +85,7 @@ Every production incident traces to a failure in one of these.
 </UNTRUSTED_DOCUMENT>
 ```
 
-### DocsClaw action items
+### Tarvik action items
 
 - `system-prompt.txt` already serves as the instruction layer.
   Add the 8-component structure as a template.
@@ -159,7 +159,7 @@ model abuses it speculatively.
 - [ ] Tool result output truncated with summary and continuation
       token when above size threshold
 
-### DocsClaw action items
+### Tarvik action items
 
 - `pkg/tools/tool.go`: `ToolResult` currently has `Output` and
   `Error` (bool). Extend with structured error fields.
@@ -225,7 +225,7 @@ model abuses it speculatively.
 - [ ] Retrieved content spotlighted as untrusted
 - [ ] Access control enforced at retrieval layer
 
-### DocsClaw action items
+### Tarvik action items
 
 - `pkg/rag/` provides the semantic memory substrate (Weaviate).
   Add episodic memory: store structured episodes after each run.
@@ -270,7 +270,7 @@ model abuses it speculatively.
 - [ ] Kill-switch API available
 - [ ] Per-sandbox traces emitted
 
-### DocsClaw action items
+### Tarvik action items
 
 - `internal/exec/exec.go`: already has timeout and dangerous
   command blocking. Add output-size budget enforcement.
@@ -341,7 +341,7 @@ model abuses it speculatively.
 - [ ] Secrets: never in prompts, named references only, detection
       on output, rotation on suspected leak
 
-### DocsClaw action items
+### Tarvik action items
 
 - `pkg/tools/hooks.go`: `Hook` interface already provides
   `BeforeToolCall`/`AfterToolCall`. Extend to implement:
@@ -417,7 +417,7 @@ Root span: agent run
 - [ ] User feedback signals linked to traces
 - [ ] Retention tiered per policy
 
-### DocsClaw action items
+### Tarvik action items
 
 - `internal/metrics/metrics.go`: already has Prometheus metrics.
   Add OpenTelemetry trace exporter.
@@ -483,7 +483,7 @@ Root span: agent run
 - [ ] Tiered evals: smoke on PR, full nightly
 - [ ] Confidence intervals on every score
 
-### DocsClaw action items
+### Tarvik action items
 
 - Create `testdata/golden/` with 20-50 initial eval cases.
 - Add an `eval` subcommand that runs golden cases and reports
@@ -506,7 +506,7 @@ Root span: agent run
    state-changing actions must advance state, forced exploration
    after N failed attempts.
 
-### DocsClaw status
+### Tarvik status
 
 - `pkg/tools/loop.go` has `MaxIterations` (hard limit). Missing:
   token budget, wall-clock budget, duplicate-call detection.
@@ -584,7 +584,7 @@ Prevents "fix by changing the test" failure mode.
 - Production sampling: 1-5% scored by LLM judge
 - Outcome signals: did user accept? Did PR land?
 
-### DocsClaw status
+### Tarvik status
 
 - `pkg/skills/loader.go` discovers Skills from `SKILL.md` files.
 - `SKILL.md` frontmatter has `name` and `description`. Add:
@@ -610,7 +610,7 @@ Prevents "fix by changing the test" failure mode.
 - [ ] Tool surface size monitored; per-Skill subsetting where
       surface exceeds 30+ tools
 
-### DocsClaw status
+### Tarvik status
 
 - `internal/mcpclient/` implements MCP client with stdio and SSE
   transports. Logs capabilities at connect time. Add: token
@@ -642,7 +642,7 @@ multi-agent on cost, latency, and debuggability.
 - Authority declared per subtask
 - Correlation ID across all agents
 
-### DocsClaw status
+### Tarvik status
 
 - `internal/bridge/delegation.go` handles A2A agent delegation.
   Add: handoff depth limit, correlation ID propagation.
@@ -709,7 +709,7 @@ before deploys.
 ### Latency optimization
 
 - Streaming responses
-- Parallel tool execution (DocsClaw already does this in
+- Parallel tool execution (Tarvik already does this in
   `pkg/tools/loop.go` via `errgroup`)
 - Smaller model in critical path
 - Prefetched context
@@ -724,7 +724,7 @@ before deploys.
 
 ## Production readiness gate
 
-Use this as a gate before any DocsClaw deployment to production.
+Use this as a gate before any Tarvik deployment to production.
 
 ### Minimum viable (week one)
 

@@ -59,7 +59,7 @@ Expected output:
 {
     "data": { ... ranked results ... }
 }
-==> Done. Weaviate is ready for DocsClaw.
+==> Done. Weaviate is ready for Tarvik.
 ```
 
 The first run takes a minute or two while Ollama downloads the
@@ -67,7 +67,7 @@ The first run takes a minute or two while Ollama downloads the
 
 ## 3. Verify search directly (optional)
 
-Before involving DocsClaw, confirm Weaviate returns ranked results:
+Before involving Tarvik, confirm Weaviate returns ranked results:
 
 ```bash
 curl -s -X POST http://localhost:8080/v1/graphql \
@@ -80,7 +80,7 @@ curl -s -X POST http://localhost:8080/v1/graphql \
 You should see results ranked by semantic similarity, with lower
 distance values indicating closer matches.
 
-## 4. Configure DocsClaw for RAG
+## 4. Configure Tarvik for RAG
 
 Uncomment the `rag:` block in `testdata/standalone/agent-config.yaml`:
 
@@ -118,10 +118,10 @@ to find relevant context. Use the retrieved chunks to inform your answer.
 Be concise in your responses. Show your work.
 ```
 
-## 5. Start DocsClaw
+## 5. Start Tarvik
 
 ```bash
-go run ./cmd/docsclaw serve \
+go run ./cmd/tarvik serve \
   --config-dir testdata/rag-demo \
   --llm-provider anthropic \
   --llm-model claude-sonnet-4-20250514
@@ -133,20 +133,20 @@ Look for this log line confirming RAG is wired up:
 RAG search enabled  backend=weaviate collection=Docs
 ```
 
-## 6. Test via chat
+## 6. Test with the a2a CLI
 
 In another terminal:
 
 ```bash
-go run ./cmd/docsclaw chat --agent-url http://localhost:8088
+a2a send http://localhost:8088 "What is Tarvik?"
 ```
 
-Try these queries (the sample data covers DocsClaw, A2A, MCP, SPIFFE,
+Try these queries with `a2a send` (the sample data covers Tarvik, A2A, MCP, SPIFFE,
 OPA, Weaviate, and RAG):
 
 | Query | Expected behavior |
 |-------|-------------------|
-| "What is DocsClaw?" | Calls `rag_search`, retrieves the DocsClaw chunk |
+| "What is Tarvik?" | Calls `rag_search`, retrieves the Tarvik chunk |
 | "How do agents communicate?" | Retrieves A2A protocol chunk |
 | "What is RAG?" | Retrieves the RAG definition chunk |
 | "Tell me about security" | Retrieves SPIFFE and OPA chunks |
@@ -198,6 +198,6 @@ exists from a previous run. Data will be appended. To start fresh:
 `docker compose down -v && docker compose up -d`, then re-run
 `seed.sh`.
 
-**No search results in DocsClaw:** Verify the `rag.url` in your config
+**No search results in Tarvik:** Verify the `rag.url` in your config
 matches the Weaviate endpoint (default: `http://localhost:8080`). Check
 the server logs for `rag search failed` errors.

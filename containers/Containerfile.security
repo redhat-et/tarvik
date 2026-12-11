@@ -1,17 +1,17 @@
 # =============================================================================
-# Containerfile.security — Security-focused DocsClaw image
+# Containerfile.security — Security-focused Tarvik image
 # =============================================================================
 # Bundles code scanning, vulnerability detection, and supply chain security
-# tools into the DocsClaw agent runtime using Red Hat Hardened Images.
+# tools into the Tarvik agent runtime using Red Hat Hardened Images.
 #
 # Build:
-#   podman build -f containers/Containerfile.security -t docsclaw:security .
+#   podman build -f containers/Containerfile.security -t tarvik:security .
 #
-# See also: https://github.com/redhat-et/docsclaw/issues/85
+# See also: https://github.com/redhat-et/tarvik/issues/85
 # =============================================================================
 
 # ---------------------------------------------------------------------------
-# Stage 1: Build the DocsClaw binary
+# Stage 1: Build the Tarvik binary
 # ---------------------------------------------------------------------------
 # Base images use :latest intentionally — Red Hat Hardened Images receive
 # continuous security patches, and pinning to a digest would freeze those
@@ -25,7 +25,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docsclaw ./cmd/docsclaw
+RUN CGO_ENABLED=0 GOOS=linux go build -o /tarvik ./cmd/tarvik
 
 # ---------------------------------------------------------------------------
 # Stage 2: Download security tool binaries
@@ -129,9 +129,9 @@ ENV GRYPE_DB_CACHE_DIR=/workspace/.cache/grype
 USER 65532
 
 WORKDIR /app
-COPY --from=builder /docsclaw /app/docsclaw
+COPY --from=builder /tarvik /app/tarvik
 
 EXPOSE 8000
 
-ENTRYPOINT ["/app/docsclaw"]
+ENTRYPOINT ["/app/tarvik"]
 CMD ["serve"]

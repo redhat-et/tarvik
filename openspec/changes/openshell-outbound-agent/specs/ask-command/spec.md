@@ -2,13 +2,13 @@
 
 ### Requirement: One-shot ask command
 
-`docsclaw ask` SHALL accept exactly one positional prompt, run the same
+`tarvik ask` SHALL accept exactly one positional prompt, run the same
 runtime setup as `serve`, print only the final answer to stdout, and
 exit non-zero when the run fails.
 
 #### Scenario: Answer goes to stdout
 
-- **WHEN** `docsclaw ask --config-dir DIR "hi"` succeeds
+- **WHEN** `tarvik ask --config-dir DIR "hi"` succeeds
 - **THEN** stdout SHALL equal the answer plus a trailing newline, and
   stderr SHALL contain no answer text
 

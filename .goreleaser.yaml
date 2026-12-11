@@ -1,6 +1,6 @@
 version: 2
 
-project_name: docsclaw
+project_name: tarvik
 
 before:
   hooks:
@@ -8,9 +8,9 @@ before:
     - go test ./...
 
 builds:
-  - id: docsclaw
-    main: ./cmd/docsclaw
-    binary: docsclaw
+  - id: tarvik
+    main: ./cmd/tarvik
+    binary: tarvik
     env:
       - CGO_ENABLED=0
     goos:
@@ -21,7 +21,7 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X github.com/redhat-et/docsclaw/internal/cmd.version={{.Version}}
+      - -s -w -X github.com/redhat-et/tarvik/internal/cmd.version={{.Version}}
 
 archives:
   - formats:
@@ -47,49 +47,49 @@ changelog:
 release:
   github:
     owner: redhat-et
-    name: docsclaw
+    name: tarvik
   # Mark -rc/-beta tags as prereleases so they can be promoted later.
   prerelease: auto
 
 homebrew_casks:
-  - name: docsclaw
+  - name: tarvik
     # Don't move the tap cask to a prerelease tag.
     skip_upload: auto
     binaries:
-      - docsclaw
+      - tarvik
     repository:
       owner: pavelanni
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
-    homepage: https://github.com/redhat-et/docsclaw
+    homepage: https://github.com/redhat-et/tarvik
     description: Universal AI agent runtime with ConfigMap-driven personality
     # The macOS binaries are not notarized; clear the quarantine bit on install.
     hooks:
       post:
         install_steps: |
           on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/docsclaw"]
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/tarvik"]
           end
 
 # One multi-arch manifest per variant; `latest` follows stable tags only.
 # Artifacts are staged at $TARGETPLATFORM/, so both Dockerfiles copy from there.
 dockers_v2:
-  - id: docsclaw
-    ids: [docsclaw]
+  - id: tarvik
+    ids: [tarvik]
     dockerfile: Dockerfile.release
     images:
-      - "ghcr.io/redhat-et/docsclaw"
+      - "ghcr.io/redhat-et/tarvik"
     tags:
       - "{{ .Version }}"
       - "{{ if not .Prerelease }}latest{{ end }}"
     platforms: [linux/amd64, linux/arm64]
     flags: ["--provenance=false"]
     sbom: false
-  - id: docsclaw-openshell
-    ids: [docsclaw]
+  - id: tarvik-openshell
+    ids: [tarvik]
     dockerfile: Containerfile.openshell
     images:
-      - "ghcr.io/redhat-et/docsclaw"
+      - "ghcr.io/redhat-et/tarvik"
     tags:
       - "{{ .Version }}-openshell"
     platforms: [linux/amd64, linux/arm64]

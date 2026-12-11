@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/redhat-et/docsclaw/internal/skillpuller"
+	"github.com/redhat-et/tarvik/internal/skillpuller"
 )
 
 func main() {

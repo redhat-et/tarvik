@@ -23,12 +23,12 @@ func NewProvider(cfg Config) (Provider, error) {
 	switch cfg.Provider {
 	case ProviderAnthropic:
 		if newAnthropicProvider == nil {
-			return nil, fmt.Errorf("anthropic provider not registered (import _ \"github.com/redhat-et/docsclaw/internal/anthropic\")")
+			return nil, fmt.Errorf("anthropic provider not registered (import _ \"github.com/redhat-et/tarvik/internal/anthropic\")")
 		}
 		return newAnthropicProvider(cfg)
 	case ProviderOpenAI, ProviderLiteLLM, "":
 		if newOpenAICompatProvider == nil {
-			return nil, fmt.Errorf("openai provider not registered (import _ \"github.com/redhat-et/docsclaw/internal/openai\")")
+			return nil, fmt.Errorf("openai provider not registered (import _ \"github.com/redhat-et/tarvik/internal/openai\")")
 		}
 		return newOpenAICompatProvider(cfg)
 	default:

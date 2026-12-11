@@ -1,2 +1,2 @@
-Name: DocsClaw Agent
+Name: Tarvik Agent
 Role: Document processing and code assistance

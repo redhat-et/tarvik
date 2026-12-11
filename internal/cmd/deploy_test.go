@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	"github.com/redhat-et/docsclaw/pkg/manifest"
+	"github.com/redhat-et/tarvik/pkg/manifest"
 )
 
 func TestResolveSecrets_FlagOverride(t *testing.T) {
@@ -43,7 +43,7 @@ func TestResolveSecrets_EnvVarFallback(t *testing.T) {
 
 func TestResolveSecrets_RequiredMissing(t *testing.T) {
 	decls := []manifest.SecretDecl{
-		{Name: "DOCSCLAW_TEST_MISSING_KEY", Required: true},
+		{Name: "TARVIK_TEST_MISSING_KEY", Required: true},
 	}
 
 	_, err := resolveSecrets(decls, nil)
@@ -54,7 +54,7 @@ func TestResolveSecrets_RequiredMissing(t *testing.T) {
 
 func TestResolveSecrets_OptionalMissing(t *testing.T) {
 	decls := []manifest.SecretDecl{
-		{Name: "DOCSCLAW_TEST_MISSING_KEY", Required: false},
+		{Name: "TARVIK_TEST_MISSING_KEY", Required: false},
 	}
 
 	resolved, err := resolveSecrets(decls, nil)
@@ -62,7 +62,7 @@ func TestResolveSecrets_OptionalMissing(t *testing.T) {
 		t.Fatalf("resolveSecrets() error: %v", err)
 	}
 
-	if _, exists := resolved["DOCSCLAW_TEST_MISSING_KEY"]; exists {
+	if _, exists := resolved["TARVIK_TEST_MISSING_KEY"]; exists {
 		t.Error("optional secret should not be in resolved map when missing")
 	}
 }

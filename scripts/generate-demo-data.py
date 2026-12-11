@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate synthetic test data for DocsClaw batch processing demos.
+Generate synthetic test data for Tarvik batch processing demos.
 
 Produces three JSON files with realistic test documents:
 - hr-documents.json: 1 job description + 100 resumes with controlled match distribution

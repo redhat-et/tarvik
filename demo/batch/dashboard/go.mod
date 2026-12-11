@@ -1,4 +1,4 @@
-module github.com/redhat-et/docsclaw-dashboard
+module github.com/redhat-et/tarvik-dashboard
 
 go 1.25
 

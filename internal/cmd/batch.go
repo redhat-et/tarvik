@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/redhat-et/docsclaw/internal/bridge"
+	"github.com/redhat-et/tarvik/internal/bridge"
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 )

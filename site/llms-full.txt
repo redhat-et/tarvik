@@ -1,0 +1,92 @@
+# Tarvik — full reference
+
+> Tarvik (formerly DocsClaw) is a single static Go binary that turns any LLM into a
+> tool-using agent speaking the A2A protocol and an OpenAI-compatible API. Agents are
+> defined by a config directory, not code. Source: https://github.com/redhat-et/tarvik
+> License: Apache 2.0.
+
+## Install
+
+    brew install pavelanni/tap/tarvik
+    go install github.com/redhat-et/tarvik/cmd/tarvik@latest
+    podman run --rm ghcr.io/redhat-et/tarvik:latest --version
+
+Binaries for linux/darwin/windows (amd64, arm64): https://github.com/redhat-et/tarvik/releases
+
+## Config directory
+
+    my-agent/
+      system-prompt.txt   # required: the agent's role
+      agent-card.json     # optional: A2A discovery metadata (fallback provided)
+      prompts.json        # optional: prompt variants
+      agent-config.yaml   # optional: enables tool use (agentic loop)
+      skills/             # optional: skills loaded on demand via load_skill
+
+On Kubernetes/OpenShift, mount the directory from a ConfigMap. Skills can also be
+delivered as OCI image volumes (https://skillimage.dev).
+
+## agent-config.yaml
+
+    tools:
+      allowed: [exec, web_fetch, read_file, write_file]   # empty list = no built-in tools (MCP, rag_search, load_skill are always on when configured)
+      exec: {timeout: 30, max_output: 50000}
+      web_fetch: {allowed_hosts: [example.com]}
+      workspace: /workspace          # file tools are confined here
+      mcp:                           # external MCP tool servers
+        - {name: files, transport: stdio, command: my-mcp-server, args: []}
+    loop:
+      max_iterations: 10
+
+Other top-level keys: `skills_dir`, `rag` (Weaviate search, enables `rag_search`),
+`document_service`, `a2a_peers` (name, url, description, timeout_seconds,
+card_public_key; enables `a2a_call` delegation), `inbound_auth` (enabled, issuer,
+jwks_url, audience, required_scopes, allowed_callers, clock_skew).
+
+Built-in tools: exec, web_fetch, read_file, write_file, fetch_document, rag_search,
+remember, load_skill, a2a_call, plus any tool exposed by a configured MCP server.
+
+## LLM provider
+
+Environment variables (or matching `serve` flags `--llm-provider`, `--llm-model`,
+`--llm-base-url`, `--llm-api-key`):
+
+    LLM_PROVIDER=anthropic | openai   # openai covers any OpenAI-compatible API
+    LLM_API_KEY=...
+    LLM_MODEL=...
+    LLM_BASE_URL=http://vllm:8000/v1  # vLLM, LiteLLM, Ollama, OpenShift AI
+
+## CLI
+
+    tarvik serve --config-dir my-agent/        # A2A + OpenAI-compatible server
+    tarvik ask --config-dir my-agent/ "PROMPT" # one prompt, no server; --trace shows tool calls
+    tarvik batch                               # fan out document processing across agents
+    tarvik skill list [skills-dir]             # manage local skills
+    tarvik deploy                              # generate K8s manifests from a manifest
+    tarvik build                               # build an agent container image
+
+Useful `serve` flags: `--skills-dir`, `--workspace`, `--session-db` (SQLite
+sessions; in-memory otherwise), `--llm-timeout`, `--llm-max-tokens`.
+
+## Endpoints (serve)
+
+Service port 8000 (plain HTTP by default):
+
+    GET  /.well-known/agent-card.json   # A2A agent card
+    POST /a2a                           # A2A JSON-RPC (also POST /)
+    POST /v1/chat/completions           # OpenAI-compatible chat
+    GET  /v1/models
+    GET  /v1/skills
+    GET  /health
+
+Health port 8100: `/health`, `/ready`, `/metrics` (Prometheus).
+
+## Query an agent
+
+    a2a discover http://localhost:8000
+    a2a send http://localhost:8000 "What can you help me with?"
+
+## Trust model
+
+`serve` is single-tenant: run one instance per tenant or trust boundary. With
+inbound auth enabled, sessions are keyed by verified identity; the workspace is
+shared by all callers of one process. Isolate tenants with containers or sandboxes.

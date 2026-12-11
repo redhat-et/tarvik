@@ -1,7 +1,7 @@
 # NPS Explorer Agent — ConfigMap
 #
 # Defines the agent's personality, A2A protocol metadata, and tool
-# configuration. DocsClaw reads three files from --config-dir:
+# configuration. Tarvik reads three files from --config-dir:
 #
 #   system-prompt.txt  — LLM system prompt (personality + instructions)
 #   agent-card.json    — A2A agent card served at /.well-known/agent.json
