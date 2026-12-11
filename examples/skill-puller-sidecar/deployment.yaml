@@ -39,7 +39,7 @@ spec:
     spec:
       containers:
         - name: agent
-          image: ghcr.io/redhat-et/tarvik:e54a9c1
+          image: ghcr.io/redhat-et/tarvik:latest
           args: ["serve", "--skills-dir", "/skills"]
           ports:
             - containerPort: 8000

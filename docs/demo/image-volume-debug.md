@@ -52,7 +52,7 @@ spec:
     runAsNonRoot: true
   containers:
     - name: debug
-      image: ghcr.io/redhat-et/tarvik:5229121
+      image: ghcr.io/redhat-et/tarvik:latest
       command: ["sleep", "infinity"]
       securityContext:
         allowPrivilegeEscalation: false

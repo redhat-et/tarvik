@@ -128,7 +128,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: tarvik
-          image: ghcr.io/redhat-et/tarvik:0.7.0
+          image: ghcr.io/redhat-et/tarvik:latest
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
