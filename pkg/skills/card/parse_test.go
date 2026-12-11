@@ -91,7 +91,7 @@ func TestValidateAcceptsLegacyAPIVersion(t *testing.T) {
 		Metadata: SkillCardMeta{
 			Name:        "legacy-skill",
 			Namespace:   "example",
-			Ref:         "quay.io/docsclaw/skill-legacy:v1.0.0",
+			Ref:         "quay.io/tarvik/skill-legacy:v1.0.0",
 			Version:     "v1.0.0",
 			Description: "A skill card published before the Tarvik rename",
 			Author:      "Test Author",
