@@ -48,8 +48,3 @@ curl http://localhost:9100/skills/list
 ```bash
 kubectl apply -f deployment.yaml
 ```
-
-## Design
-
-See `docs/dev/skill-puller-sidecar-design.md` for the full
-design document.
