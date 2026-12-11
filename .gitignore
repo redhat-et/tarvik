@@ -43,3 +43,6 @@ demo/batch/dashboard/tarvik-dashboard
 
 # PDF files
 *.pdf
+
+# Local-only plans and working notes (never published)
+docs/dev/
