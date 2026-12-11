@@ -28,7 +28,7 @@ delivered as OCI image volumes (https://skillimage.dev).
 ## agent-config.yaml
 
     tools:
-      allowed: [exec, web_fetch, read_file, write_file]   # empty list = no tools
+      allowed: [exec, web_fetch, read_file, write_file]   # empty list = no built-in tools (MCP, rag_search, load_skill are always on when configured)
       exec: {timeout: 30, max_output: 50000}
       web_fetch: {allowed_hosts: [example.com]}
       workspace: /workspace          # file tools are confined here

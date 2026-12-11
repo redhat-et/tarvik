@@ -234,7 +234,7 @@ cd tarvik && make build</pre>
       &nbsp;&nbsp;<span class="dir">skills/</span> <span class="desc">&mdash; task know-how, loaded on demand (optional)</span>
     </div>
 
-    <p>The system prompt defines the agent's job, such as expense auditor, recruiter's assistant or brand reviewer. The agent card tells other agents how to discover and interact with it. The agent config enables tool use (shell commands, web fetch, file operations) and controls the agentic loop. Only allowlisted tools are available; an empty list enables none.</p>
+    <p>The system prompt defines the agent's job, such as expense auditor, recruiter's assistant or brand reviewer. The agent card tells other agents how to discover and interact with it. The agent config enables tool use (shell commands, web fetch, file operations) and controls the agentic loop. Only allowlisted built-in tools are available; an empty list enables none of them. MCP tools, <code>rag_search</code> and skill loading are always on when configured.</p>
 
     <p>Example <code>agent-config.yaml</code> for a tool-enabled agent:</p>
     <div class="code-block">
