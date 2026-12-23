@@ -26,13 +26,13 @@ func BuildAgentConfigYAML(m *AgentManifest) string {
 			fmt.Fprintf(&b, "    timeout: %d\n", m.Spec.Runtime.Tools.Exec.Timeout)
 		}
 		if m.Spec.Runtime.Tools.Exec.MaxOutput > 0 {
-			fmt.Fprintf(&b, "    maxOutput: %d\n", m.Spec.Runtime.Tools.Exec.MaxOutput)
+			fmt.Fprintf(&b, "    max_output: %d\n", m.Spec.Runtime.Tools.Exec.MaxOutput)
 		}
 	}
 
 	if len(m.Spec.Runtime.Tools.WebFetch.AllowedHosts) > 0 {
-		b.WriteString("  webFetch:\n")
-		b.WriteString("    allowedHosts:\n")
+		b.WriteString("  web_fetch:\n")
+		b.WriteString("    allowed_hosts:\n")
 		for _, host := range m.Spec.Runtime.Tools.WebFetch.AllowedHosts {
 			fmt.Fprintf(&b, "      - %s\n", host)
 		}
@@ -40,7 +40,7 @@ func BuildAgentConfigYAML(m *AgentManifest) string {
 
 	if m.Spec.Runtime.Loop.MaxIterations > 0 {
 		b.WriteString("loop:\n")
-		fmt.Fprintf(&b, "  maxIterations: %d\n", m.Spec.Runtime.Loop.MaxIterations)
+		fmt.Fprintf(&b, "  max_iterations: %d\n", m.Spec.Runtime.Loop.MaxIterations)
 	}
 
 	return b.String()
