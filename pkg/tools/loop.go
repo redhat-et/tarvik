@@ -143,7 +143,11 @@ func RunToolLoop(ctx context.Context, provider llm.Provider,
 			messages = append(messages, llm.Message{Role: "user", Content: next})
 			continue
 		}
-		partial.Reset()
+		if partial.Len() > 0 {
+			// The model used a tool while continuing a cut-off answer: keep
+			// the text on both sides of the call.
+			partial.WriteString(resp.Content)
+		}
 
 		messages = append(messages, llm.Message{
 			Role:      "assistant",

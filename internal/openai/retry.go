@@ -70,6 +70,12 @@ func (p *OpenAICompatProvider) send(ctx context.Context, body []byte) (
 			}
 			_, _ = io.CopyN(io.Discard, resp.Body, 64<<10)
 			_ = resp.Body.Close()
+			// The error body can stall until the attempt times out.
+			if ctxErr := attemptCtx.Err(); ctxErr != nil {
+				cancel()
+				return nil, nil, fmt.Errorf("reading the body of status %d: %w",
+					resp.StatusCode, ctxErr)
+			}
 		}
 		cancel()
 		slog.Warn("LLM request failed, retrying", append(attrs, "wait", wait)...)

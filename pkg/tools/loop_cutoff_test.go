@@ -53,6 +53,31 @@ func TestCutOffTextIsContinued(t *testing.T) {
 	}
 }
 
+func TestToolCallInsideContinuedAnswer(t *testing.T) {
+	call := []llm.ToolCall{{ID: "1", Name: "write_file", Args: map[string]any{}}}
+	for name, tc := range map[string]struct {
+		responses []*llm.Response
+		want      string
+	}{
+		"after a cutoff": {[]*llm.Response{
+			cut("one, "),
+			{StopReason: llm.StopReasonToolUse, Content: "two, ", ToolCalls: call},
+			{StopReason: llm.StopReasonEndTurn, Content: "three"},
+		}, "one, two, three"},
+		"without a cutoff": {[]*llm.Response{
+			{StopReason: llm.StopReasonToolUse, Content: "Let me check.", ToolCalls: call},
+			{StopReason: llm.StopReasonEndTurn, Content: "answer"},
+		}, "answer"},
+	} {
+		r := NewRegistry([]string{"write_file"})
+		r.Register(&countingTool{})
+		got, err := runLoop(&mockProvider{responses: tc.responses}, r)
+		if err != nil || got != tc.want {
+			t.Errorf("%s: got %q, %v; want %q", name, got, err, tc.want)
+		}
+	}
+}
+
 func TestRepeatedCutOffFails(t *testing.T) {
 	p := &recordingProvider{mockProvider: mockProvider{responses: []*llm.Response{
 		cut(""), cut(""), cut(""), cut(""),

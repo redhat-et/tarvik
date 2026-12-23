@@ -104,6 +104,28 @@ func TestTimeoutIsNotRetried(t *testing.T) {
 	}
 }
 
+func TestStalledErrorBodyIsNotRetried(t *testing.T) {
+	p, calls := serve(t, 5, func(_ int32, w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		w.(http.Flusher).Flush()
+		select {
+		case <-r.Context().Done():
+		case <-time.After(2 * time.Second):
+		}
+	})
+	p.timeout = 50 * time.Millisecond
+	_, completeErr := p.Complete(context.Background(), "system", "hi")
+	_, streamErr := ask(context.Background(), p)
+	for name, err := range map[string]error{"Complete": completeErr, "StreamWithTools": streamErr} {
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("%s: error = %v, want deadline exceeded", name, err)
+		}
+	}
+	if calls.Load() != 2 {
+		t.Errorf("%d calls, want one from each method", calls.Load())
+	}
+}
+
 func TestCancelStopsWaiting(t *testing.T) {
 	p, _ := serve(t, 5, func(_ int32, w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Retry-After", "60")
