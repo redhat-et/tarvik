@@ -145,7 +145,9 @@ func addAgentFlags(cmd *cobra.Command) {
 	cmd.Flags().String("llm-base-url", "", "Base URL for OpenAI-compatible APIs")
 	cmd.Flags().String("llm-model", "", "LLM model to use")
 	cmd.Flags().Int("llm-max-tokens", 4096, "Max tokens for LLM response")
-	cmd.Flags().Int("llm-timeout", 45, "LLM request timeout in seconds")
+	cmd.Flags().Int("llm-timeout", 45, "Timeout of one LLM request attempt in seconds")
+	cmd.Flags().Int("llm-max-retries", llm.DefaultMaxRetries,
+		"Retries after a temporary LLM failure such as 429 or 503 (OpenAI-compatible providers; 0 = none)")
 	cmd.Flags().String("workspace", "",
 		"Workspace directory path (default: /workspace)")
 	cmd.Flags().String("workspace-profile", "tarvik",
@@ -168,6 +170,7 @@ func bindAgentFlags(cmd *cobra.Command) {
 	_ = v.BindPFlag("llm.model", cmd.Flags().Lookup("llm-model"))
 	_ = v.BindPFlag("llm.max_tokens", cmd.Flags().Lookup("llm-max-tokens"))
 	_ = v.BindPFlag("llm.timeout_seconds", cmd.Flags().Lookup("llm-timeout"))
+	_ = v.BindPFlag("llm.max_retries", cmd.Flags().Lookup("llm-max-retries"))
 	_ = v.BindPFlag("session_db", cmd.Flags().Lookup("session-db"))
 }
 

@@ -262,6 +262,8 @@ func (p *AnthropicProvider) StreamWithTools(ctx context.Context,
 	switch accumulated.StopReason {
 	case "tool_use":
 		resp.StopReason = llm.StopReasonToolUse
+	case "max_tokens":
+		resp.StopReason = llm.StopReasonMaxTokens
 	default:
 		resp.StopReason = llm.StopReasonEndTurn
 	}
@@ -273,23 +275,26 @@ func (p *AnthropicProvider) StreamWithTools(ctx context.Context,
 		telemetry.AttrLLMStopReason.String(string(resp.StopReason)),
 	)
 
-	for _, block := range accumulated.Content {
+	for i, block := range accumulated.Content {
 		switch block.Type {
 		case "text":
 			resp.Content += block.Text
 		case "tool_use":
 			// Parse the JSON RawMessage input into a map
-			var args map[string]any
+			call := llm.ToolCall{ID: block.ID, Name: block.Name}
 			if len(block.Input) > 0 {
-				if err := json.Unmarshal(block.Input, &args); err != nil {
-					return nil, fmt.Errorf("failed to parse tool input: %w", err)
+				if err := json.Unmarshal(block.Input, &call.Args); err != nil {
+					call.Args = map[string]any{}
+					call.ArgsError = err.Error()
 				}
 			}
-			resp.ToolCalls = append(resp.ToolCalls, llm.ToolCall{
-				ID:   block.ID,
-				Name: block.Name,
-				Args: args,
-			})
+			// The SDK replaces an incomplete input with an empty one, so a last
+			// call without arguments in a cut-off response is not trustworthy.
+			if resp.StopReason == llm.StopReasonMaxTokens && call.ArgsError == "" &&
+				len(call.Args) == 0 && i == len(accumulated.Content)-1 {
+				call.ArgsError = "unexpected end of JSON input"
+			}
+			resp.ToolCalls = append(resp.ToolCalls, call)
 		}
 	}
 

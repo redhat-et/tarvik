@@ -7,7 +7,10 @@ type Config struct {
 	BaseURL   string `mapstructure:"base_url"`        // Base URL for OpenAI-compatible APIs
 	Model     string `mapstructure:"model"`           // Model name to use
 	MaxTokens int    `mapstructure:"max_tokens"`      // Maximum tokens in response
-	Timeout   int    `mapstructure:"timeout_seconds"` // Request timeout in seconds
+	Timeout   int    `mapstructure:"timeout_seconds"` // Timeout of one request attempt in seconds
+	// MaxRetries is how often an OpenAI-compatible request is retried after a
+	// temporary failure. Zero disables retries.
+	MaxRetries int `mapstructure:"max_retries"`
 }
 
 // Provider defaults
@@ -21,17 +24,19 @@ const (
 	DefaultLiteLLMModel   = "qwen3-14b"
 	DefaultOpenAIBaseURL  = "https://api.openai.com/v1"
 
-	DefaultMaxTokens = 4096
-	DefaultTimeout   = 45
+	DefaultMaxTokens  = 4096
+	DefaultTimeout    = 45
+	DefaultMaxRetries = 5
 )
 
 // DefaultConfig returns sensible defaults for the LLM client
 func DefaultConfig() Config {
 	return Config{
-		Provider:  ProviderAnthropic,
-		Model:     DefaultAnthropicModel,
-		MaxTokens: DefaultMaxTokens,
-		Timeout:   DefaultTimeout,
+		Provider:   ProviderAnthropic,
+		Model:      DefaultAnthropicModel,
+		MaxTokens:  DefaultMaxTokens,
+		Timeout:    DefaultTimeout,
+		MaxRetries: DefaultMaxRetries,
 	}
 }
 

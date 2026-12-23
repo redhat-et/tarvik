@@ -17,6 +17,17 @@ import (
 
 const defaultMaxResultBytes = 32768 // 32KB
 
+// maxCutOffResponses is how many responses in a row may hit the output token
+// limit before the loop gives up.
+const maxCutOffResponses = 3
+
+const (
+	continueText = "Your last response was cut off at the output token limit. " +
+		"Continue exactly where it stopped, without repeating anything."
+	answerShorter = "Your last response reached the output token limit before " +
+		"it contained an answer. Think less and answer briefly."
+)
+
 // LoopConfig controls the agentic loop behavior.
 type LoopConfig struct {
 	MaxIterations  int
@@ -52,6 +63,9 @@ func RunToolLoop(ctx context.Context, provider llm.Provider,
 	for _, msg := range messages {
 		telemetry.AddMessageEvent(loopSpan, "llm.input", msg.Role, msg.Content)
 	}
+
+	var partial strings.Builder // text of responses cut off so far
+	cutOff := 0
 
 	for i := 0; i < config.MaxIterations; i++ {
 		iterCtx, iterSpan := tracer.Start(ctx,
@@ -101,10 +115,35 @@ func RunToolLoop(ctx context.Context, provider llm.Provider,
 		}
 		slog.Info("LLM response received", logAttrs...)
 
+		if resp.StopReason == llm.StopReasonMaxTokens {
+			cutOff++
+			slog.Warn("LLM response cut off at the output token limit",
+				"iteration", i+1, "in_a_row", cutOff)
+			if cutOff >= maxCutOffResponses {
+				iterSpan.End()
+				loopSpan.SetStatus(codes.Error, "output token limit reached")
+				return "", fmt.Errorf("%d LLM responses in a row were cut off at the "+
+					"output token limit; raise --llm-max-tokens", cutOff)
+			}
+		} else {
+			cutOff = 0
+		}
+
 		if !resp.HasToolCalls() {
 			iterSpan.End()
-			return resp.Content, nil
+			if resp.StopReason != llm.StopReasonMaxTokens {
+				return partial.String() + resp.Content, nil
+			}
+			next := answerShorter
+			if strings.TrimSpace(resp.Content) != "" {
+				partial.WriteString(resp.Content)
+				messages = append(messages, llm.Message{Role: "assistant", Content: resp.Content})
+				next = continueText
+			}
+			messages = append(messages, llm.Message{Role: "user", Content: next})
+			continue
 		}
+		partial.Reset()
 
 		messages = append(messages, llm.Message{
 			Role:      "assistant",
@@ -155,6 +194,15 @@ func executeTool(ctx context.Context, registry *Registry,
 	defer span.End()
 
 	telemetry.AddToolArgsEvent(span, tc.Name, tc.Args)
+
+	if tc.ArgsError != "" {
+		span.SetStatus(codes.Error, "invalid tool arguments")
+		slog.Warn("tool call not run: invalid arguments",
+			"tool", tc.Name, "error", tc.ArgsError)
+		return Errorf("The %s call was not run: its arguments were incomplete or "+
+			"invalid JSON (%s). If the call was long, it was probably cut off at the "+
+			"output token limit, so send a shorter one.", tc.Name, tc.ArgsError)
+	}
 
 	if hook != nil {
 		allow, reason := hook.BeforeToolCall(ctx, tc.Name, tc.Args)

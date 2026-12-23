@@ -2,7 +2,6 @@ package openai
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -35,6 +34,8 @@ type OpenAICompatProvider struct {
 	model        string
 	maxTokens    int
 	timeout      time.Duration
+	maxRetries   int
+	retryDelay   time.Duration
 	client       *http.Client
 	providerName string
 }
@@ -135,6 +136,14 @@ type openAIStreamRequest struct {
 	Tools     []openAIToolDef   `json:"tools,omitempty"`
 	MaxTokens int               `json:"max_tokens,omitempty"`
 	Stream    bool              `json:"stream"`
+	// StreamOptions asks for a final usage chunk; without it most servers,
+	// including OpenAI and vLLM, report no token counts for a stream.
+	StreamOptions openAIStreamOptions `json:"stream_options"`
+}
+
+// openAIStreamOptions configures a streaming response.
+type openAIStreamOptions struct {
+	IncludeUsage bool `json:"include_usage"`
 }
 
 // NewOpenAICompatProvider creates a new OpenAI-compatible LLM provider
@@ -179,6 +188,8 @@ func NewOpenAICompatProvider(cfg llm.Config) (*OpenAICompatProvider, error) {
 		model:        cfg.Model,
 		maxTokens:    cfg.MaxTokens,
 		timeout:      time.Duration(cfg.Timeout) * time.Second,
+		maxRetries:   cfg.MaxRetries,
+		retryDelay:   baseRetryDelay,
 		client:       egress.NewClient(0),
 		providerName: providerName,
 	}, nil
@@ -192,9 +203,6 @@ func (p *OpenAICompatProvider) Complete(ctx context.Context, systemPrompt, userP
 			telemetry.AttrLLMModel.String(p.model),
 		))
 	defer span.End()
-
-	ctx, cancel := context.WithTimeout(ctx, p.timeout)
-	defer cancel()
 
 	reqBody := openAIChatRequest{
 		Model: p.model,
@@ -210,20 +218,12 @@ func (p *OpenAICompatProvider) Complete(ctx context.Context, systemPrompt, userP
 		return "", fmt.Errorf("failed to marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		p.baseURL+"/chat/completions", bytes.NewReader(jsonBody))
-	if err != nil {
-		return "", fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+p.apiKey)
-
-	resp, err := p.client.Do(req)
+	resp, cancel, err := p.send(ctx, jsonBody)
 	if err != nil {
 		span.SetStatus(codes.Error, err.Error())
 		return "", fmt.Errorf("API request failed: %w", err)
 	}
+	defer cancel()
 	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(resp.Body)
@@ -286,9 +286,6 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 			telemetry.AttrLLMModel.String(p.model),
 		))
 	defer span.End()
-
-	ctx, cancel := context.WithTimeout(ctx, p.timeout)
-	defer cancel()
 
 	// Convert messages to OpenAI format
 	var openaiMsgs []json.RawMessage
@@ -363,11 +360,12 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 	}
 
 	reqBody := openAIStreamRequest{
-		Model:     p.model,
-		Messages:  openaiMsgs,
-		Tools:     openaiTools,
-		MaxTokens: p.maxTokens,
-		Stream:    true,
+		Model:         p.model,
+		Messages:      openaiMsgs,
+		Tools:         openaiTools,
+		MaxTokens:     p.maxTokens,
+		Stream:        true,
+		StreamOptions: openAIStreamOptions{IncludeUsage: true},
 	}
 
 	jsonBody, err := json.Marshal(reqBody)
@@ -375,16 +373,7 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		p.baseURL+"/chat/completions", bytes.NewReader(jsonBody))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+p.apiKey)
-
-	httpResp, err := p.client.Do(req)
+	httpResp, cancel, err := p.send(ctx, jsonBody)
 	if err != nil {
 		if onEvent != nil {
 			onEvent(llm.StreamEvent{
@@ -395,6 +384,7 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("API request failed: %w", err)
 	}
+	defer cancel()
 	defer func() { _ = httpResp.Body.Close() }()
 
 	if httpResp.StatusCode != http.StatusOK {
@@ -424,6 +414,9 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 	toolCalls := make(map[int]*pendingToolCall)
 
 	scanner := bufio.NewScanner(httpResp.Body)
+	// Some servers send all arguments of a tool call in one chunk, which can
+	// exceed the scanner's default 64 KiB line limit.
+	scanner.Buffer(nil, maxStreamLine)
 	for scanner.Scan() {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -519,9 +512,12 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		Content: contentBuf.String(),
 	}
 
-	if finishReason == "tool_calls" {
+	switch finishReason {
+	case "tool_calls":
 		resp.StopReason = llm.StopReasonToolUse
-	} else {
+	case "length":
+		resp.StopReason = llm.StopReasonMaxTokens
+	default:
 		resp.StopReason = llm.StopReasonEndTurn
 	}
 
@@ -546,16 +542,17 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		if !ok {
 			continue
 		}
-		var args map[string]any
+		call := llm.ToolCall{ID: tc.ID, Name: tc.Name}
 		rawArgs := tc.ArgsJSON.String()
-		if err := json.Unmarshal([]byte(rawArgs), &args); err != nil {
-			args = map[string]any{"_raw": rawArgs}
+		// Servers may send no arguments at all for a tool without parameters.
+		if strings.TrimSpace(rawArgs) == "" && finishReason != "length" {
+			rawArgs = "{}"
 		}
-		resp.ToolCalls = append(resp.ToolCalls, llm.ToolCall{
-			ID:   tc.ID,
-			Name: tc.Name,
-			Args: args,
-		})
+		if err := json.Unmarshal([]byte(rawArgs), &call.Args); err != nil {
+			call.Args = map[string]any{}
+			call.ArgsError = err.Error()
+		}
+		resp.ToolCalls = append(resp.ToolCalls, call)
 	}
 
 	// Emit done event with usage info
