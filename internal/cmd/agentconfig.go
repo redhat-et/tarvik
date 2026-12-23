@@ -142,6 +142,9 @@ type WebFetchCfg struct {
 // LoopCfg configures the agentic loop.
 type LoopCfg struct {
 	MaxIterations int `yaml:"max_iterations"`
+	// MaxResultBytes caps one tool result, and so the read_file page size.
+	// Zero keeps the default; a negative value removes the cap.
+	MaxResultBytes int `yaml:"max_result_bytes"`
 }
 
 // loadAgentConfig reads agent-config.yaml from the config directory.
@@ -246,6 +249,12 @@ func (c *AgentConfig) toLoopConfig() tools.LoopConfig {
 	cfg := tools.DefaultLoopConfig()
 	if c.Loop.MaxIterations > 0 {
 		cfg.MaxIterations = c.Loop.MaxIterations
+	}
+	switch {
+	case c.Loop.MaxResultBytes > 0:
+		cfg.MaxResultBytes = c.Loop.MaxResultBytes
+	case c.Loop.MaxResultBytes < 0:
+		cfg.MaxResultBytes = 0 // the loop treats zero as unlimited
 	}
 	return cfg
 }

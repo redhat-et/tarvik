@@ -191,6 +191,7 @@ tools:
 
 loop:
   max_iterations: 10  # Max tool-use rounds before giving up
+  max_result_bytes: 32768  # Max size of one tool result; read_file pages to fit (-1 = no cap)
 ```
 
 An empty or omitted `tools.allowed` enables none of the built-in tools.
