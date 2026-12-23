@@ -6,6 +6,8 @@ type StopReason string
 const (
 	StopReasonEndTurn StopReason = "end_turn"
 	StopReasonToolUse StopReason = "tool_use"
+	// StopReasonMaxTokens means the response was cut off at the output limit.
+	StopReasonMaxTokens StopReason = "max_tokens"
 )
 
 // ToolDefinition describes a tool available to the LLM.
@@ -20,6 +22,9 @@ type ToolCall struct {
 	ID   string         `json:"id"`
 	Name string         `json:"name"`
 	Args map[string]any `json:"args"`
+	// ArgsError is set when the arguments were not complete, valid JSON,
+	// usually because the response was cut off. Such a call must not run.
+	ArgsError string `json:"args_error,omitempty"`
 }
 
 // ToolResultContent carries the result of a tool execution
