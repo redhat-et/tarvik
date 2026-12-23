@@ -2,7 +2,9 @@ package readfile
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -61,7 +63,7 @@ func TestReadFilePagesCoverWholeFile(t *testing.T) {
 	}
 	dir, path := writeTemp(t, strings.Join(want, "\n")+"\n")
 
-	for _, maxBytes := range []int{0, 4096, 32768} {
+	for _, maxBytes := range []int{0, MinResultBytes, 4096, 32768} {
 		got, pages := readAll(t, dir, path, maxBytes)
 		if strings.Join(got, "\n") != strings.Join(want, "\n") {
 			t.Errorf("maxBytes=%d: content differs after paging", maxBytes)
@@ -76,8 +78,46 @@ func TestReadFileOffsetAndLimit(t *testing.T) {
 	dir, path := writeTemp(t, "a\nb\nc\nd\n")
 	res := NewReadFileTool(dir, 32768).Execute(context.Background(),
 		map[string]any{"path": path, "offset": float64(2), "limit": float64(2)})
-	want := "   2\tb\n   3\tc\n\n[Lines 2-3 of 4. To continue, call read_file with offset=4]"
+	want := "   2\tb\n   3\tc\n\n[Lines 2-3. The file has more lines. To continue, call read_file with offset=4]"
 	if res.Error || res.Output != want {
+		t.Errorf("got %q, want %q", res.Output, want)
+	}
+}
+
+// failAfter returns an error once more than n bytes are read.
+type failAfter struct {
+	r io.Reader
+	n int
+}
+
+func (f *failAfter) Read(p []byte) (int, error) {
+	if f.n <= 0 {
+		return 0, errors.New("read too far")
+	}
+	n, err := f.r.Read(p)
+	f.n -= n
+	return n, err
+}
+
+func TestReadPageStopsAfterThePage(t *testing.T) {
+	big := strings.Repeat("a line of text\n", 1<<20)
+	for name, tc := range map[string]struct{ limit, pageBytes int }{
+		"lines": {limit: 10},
+		"bytes": {pageBytes: 1000},
+	} {
+		r := &failAfter{r: strings.NewReader(big), n: 8 << 10}
+		page, err := readPage(context.Background(), r, 1, tc.limit, tc.pageBytes)
+		if err != nil || !nextOffset.MatchString(page) {
+			t.Errorf("%s: page ends %q, error %v", name, page[max(0, len(page)-80):], err)
+		}
+	}
+}
+
+func TestReadFileLimitAtEndHasNoFooter(t *testing.T) {
+	dir, path := writeTemp(t, "a\nb\n")
+	res := NewReadFileTool(dir, 32768).Execute(context.Background(),
+		map[string]any{"path": path, "limit": float64(2)})
+	if want := "   1\ta\n   2\tb\n"; res.Error || res.Output != want {
 		t.Errorf("got %q, want %q", res.Output, want)
 	}
 }
