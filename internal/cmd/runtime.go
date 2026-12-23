@@ -148,6 +148,7 @@ func buildRuntime(ctx context.Context, cfg Config, opts runtimeOptions) (rt *age
 			allowedTools = []string{}
 		}
 		toolRegistry = tools.NewRegistry(allowedTools)
+		loopCfg = agentCfg.toLoopConfig()
 
 		if err := os.MkdirAll(workspace, 0755); err != nil {
 			return nil, fmt.Errorf("failed to create workspace: %w", err)
@@ -162,13 +163,11 @@ func buildRuntime(ctx context.Context, cfg Config, opts runtimeOptions) (rt *age
 		toolRegistry.Register(webfetch.NewWebFetchTool(webfetch.WebFetchConfig{
 			AllowedHosts: agentCfg.Tools.WebFetch.AllowedHosts,
 		}))
-		toolRegistry.Register(readfile.NewReadFileTool(workspace))
+		toolRegistry.Register(readfile.NewReadFileTool(workspace, loopCfg.MaxResultBytes))
 		toolRegistry.Register(writefile.NewWriteFileTool(workspace))
 		toolRegistry.Register(memorytool.NewRememberTool(
 			memory.NewFileStore(filepath.Join(workspace, "MEMORY.md")),
 		))
-
-		loopCfg = agentCfg.toLoopConfig()
 
 		if len(agentCfg.Tools.MCP) > 0 {
 			mcpMgr, err := mcpclient.NewManager(ctx, agentCfg.Tools.MCP)

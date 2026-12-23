@@ -16,6 +16,7 @@ import (
 
 	"github.com/redhat-et/tarvik/internal/a2acall"
 	"github.com/redhat-et/tarvik/internal/mcpclient"
+	"github.com/redhat-et/tarvik/internal/readfile"
 	"github.com/redhat-et/tarvik/pkg/inboundauth"
 	"github.com/redhat-et/tarvik/pkg/rag"
 	"github.com/redhat-et/tarvik/pkg/tools"
@@ -142,6 +143,18 @@ type WebFetchCfg struct {
 // LoopCfg configures the agentic loop.
 type LoopCfg struct {
 	MaxIterations int `yaml:"max_iterations"`
+	// MaxResultBytes caps one tool result, and so the read_file page size.
+	// Zero keeps the default; a negative value removes the cap.
+	MaxResultBytes int `yaml:"max_result_bytes"`
+}
+
+// validate rejects a result limit that has no room for a read_file page.
+func (c LoopCfg) validate() error {
+	if c.MaxResultBytes > 0 && c.MaxResultBytes < readfile.MinResultBytes {
+		return fmt.Errorf("loop.max_result_bytes must be at least %d, 0 for the default, "+
+			"or negative for no limit", readfile.MinResultBytes)
+	}
+	return nil
 }
 
 // loadAgentConfig reads agent-config.yaml from the config directory.
@@ -159,6 +172,9 @@ func loadAgentConfig(configDir string) (*AgentConfig, error) {
 	var cfg AgentConfig
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse agent config: %w", err)
+	}
+	if err := cfg.Loop.validate(); err != nil {
+		return nil, err
 	}
 	if err := validateDocumentServices(cfg.DocumentServices); err != nil {
 		return nil, err
@@ -246,6 +262,12 @@ func (c *AgentConfig) toLoopConfig() tools.LoopConfig {
 	cfg := tools.DefaultLoopConfig()
 	if c.Loop.MaxIterations > 0 {
 		cfg.MaxIterations = c.Loop.MaxIterations
+	}
+	switch {
+	case c.Loop.MaxResultBytes > 0:
+		cfg.MaxResultBytes = c.Loop.MaxResultBytes
+	case c.Loop.MaxResultBytes < 0:
+		cfg.MaxResultBytes = 0 // the loop treats zero as unlimited
 	}
 	return cfg
 }

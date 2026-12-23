@@ -362,3 +362,13 @@ func TestLoadAgentConfig_CardPublicKey(t *testing.T) {
 		}
 	})
 }
+
+func TestLoopCfgValidate(t *testing.T) {
+	for limit, wantErr := range map[int]bool{
+		-1: false, 0: false, 1: true, 1023: true, 1024: false, 51200: false,
+	} {
+		if err := (LoopCfg{MaxResultBytes: limit}).validate(); (err != nil) != wantErr {
+			t.Errorf("max_result_bytes %d: error = %v", limit, err)
+		}
+	}
+}
