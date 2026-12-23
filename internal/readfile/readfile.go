@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/redhat-et/tarvik/internal/workspace"
 	"github.com/redhat-et/tarvik/pkg/tools"
@@ -38,7 +39,7 @@ func (t *readFileTool) Name() string { return "read_file" }
 func (t *readFileTool) Description() string {
 	return "Read a file and return its contents with numbered lines. " +
 		"Large files are returned in pages: when the result ends with a " +
-		"\"To continue\" note, call read_file again with that offset."
+		"\"To continue\" note, call read_file again with the given arguments."
 }
 func (t *readFileTool) Parameters() map[string]any {
 	return map[string]any{
@@ -51,6 +52,11 @@ func (t *readFileTool) Parameters() map[string]any {
 			"offset": map[string]any{
 				"type":        "integer",
 				"description": "Line number to start from (default 1)",
+			},
+			"column": map[string]any{
+				"type": "integer",
+				"description": "Byte position to start from in the first line, to continue " +
+					"a line longer than a page (default 1)",
 			},
 			"limit": map[string]any{
 				"type":        "integer",
@@ -67,6 +73,10 @@ func (t *readFileTool) Execute(ctx context.Context, args map[string]any) *tools.
 		return tools.Errorf("path is required")
 	}
 	offset, err := positiveInt(args, "offset", 1)
+	if err != nil {
+		return tools.Errorf("%s", err)
+	}
+	column, err := positiveInt(args, "column", 1)
 	if err != nil {
 		return tools.Errorf("%s", err)
 	}
@@ -87,7 +97,7 @@ func (t *readFileTool) Execute(ctx context.Context, args map[string]any) *tools.
 	}
 	defer func() { _ = f.Close() }()
 
-	output, err := readPage(ctx, f, offset, limit, t.pageBytes())
+	output, err := readPage(ctx, f, offset, column, limit, t.pageBytes())
 	if err != nil {
 		return tools.Errorf("Error reading file: %s", err)
 	}
@@ -101,11 +111,12 @@ func (t *readFileTool) pageBytes() int {
 	return max(t.maxBytes, MinResultBytes) - footerReserve
 }
 
-// readPage returns numbered lines starting at offset. It stops at limit lines
-// or pageBytes bytes (zero means no limit) and only ever breaks between lines,
-// except that a single line longer than a whole page is shortened. It reads at
-// most one line past the page, to find out whether the file continues.
-func readPage(ctx context.Context, r io.Reader, offset, limit, pageBytes int) (string, error) {
+// readPage returns numbered lines starting at byte column of line offset. It
+// stops at limit lines or pageBytes bytes (zero means no limit) and breaks
+// between lines, except that a line longer than a whole page is split across
+// pages. It reads at most one line past the page, to find out whether the file
+// continues.
+func readPage(ctx context.Context, r io.Reader, offset, column, limit, pageBytes int) (string, error) {
 	br := bufio.NewReader(r)
 	var page strings.Builder
 	line, last := 0, 0
@@ -122,10 +133,23 @@ func readPage(ctx context.Context, r io.Reader, offset, limit, pageBytes int) (s
 		if text != "" {
 			line++
 			if line >= offset {
-				entry := fmt.Sprintf("%4d\t%s\n", line, strings.TrimSuffix(text, "\n"))
-				if pageBytes > 0 && len(entry) > pageBytes {
-					const note = " [line shortened]\n"
-					entry = strings.ToValidUTF8(entry[:pageBytes-len(note)], "") + note
+				text = strings.TrimSuffix(text, "\n")
+				start := 0
+				if line == offset && column > 1 {
+					start = column - 1
+					if start >= len(text) {
+						return "", fmt.Errorf("column %d is past the end of line %d (%d bytes)",
+							column, line, len(text))
+					}
+				}
+				entry := fmt.Sprintf("%4d\t%s\n", line, text[start:])
+				if pageBytes > 0 && len(entry) > pageBytes && page.Len() == 0 {
+					overhead := len(entry) - len(text[start:])
+					end := runeStart(text, start+pageBytes-overhead)
+					fmt.Fprintf(&page, "%4d\t%s\n\n[Line %d continues. To continue, "+
+						"call read_file with offset=%d and column=%d]",
+						line, text[start:end], line, line, end+1)
+					return page.String(), nil
 				}
 				if full || (pageBytes > 0 && page.Len()+len(entry) > pageBytes) {
 					more = true
@@ -148,6 +172,17 @@ func readPage(ctx context.Context, r io.Reader, offset, limit, pageBytes int) (s
 		return "", fmt.Errorf("offset %d is past the end of the file (%d lines)", offset, line)
 	}
 	return page.String(), nil
+}
+
+// runeStart moves i back to the start of the UTF-8 character it points into, so
+// that a line is not split inside a character.
+func runeStart(s string, i int) int {
+	for back := 0; back < utf8.UTFMax && i-back > 0; back++ {
+		if utf8.RuneStart(s[i-back]) {
+			return i - back
+		}
+	}
+	return i // not UTF-8
 }
 
 // positiveInt reads an optional integer argument. JSON numbers arrive as float64.

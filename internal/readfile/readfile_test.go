@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-var nextOffset = regexp.MustCompile(`offset=(\d+)\]$`)
+var nextOffset = regexp.MustCompile(`offset=(\d+)(?: and column=(\d+))?\]$`)
 
 func writeTemp(t *testing.T, content string) (dir, path string) {
 	t.Helper()
@@ -39,20 +39,29 @@ func readAll(t *testing.T, dir, path string, maxBytes int) (lines []string, page
 			t.Fatalf("page is %d bytes, limit %d", len(res.Output), maxBytes)
 		}
 		pages++
-		m := nextOffset.FindStringSubmatchIndex(res.Output)
+		m := nextOffset.FindStringSubmatch(res.Output)
 		body := res.Output
 		if m != nil {
-			body = body[:strings.LastIndex(body, "\n[Lines ")]
+			body = body[:strings.LastIndex(body, "\n[Line")]
 		}
-		for _, l := range strings.Split(strings.TrimSuffix(body, "\n"), "\n") {
+		for i, l := range strings.Split(strings.TrimSuffix(body, "\n"), "\n") {
 			_, text, _ := strings.Cut(l, "\t")
+			if i == 0 && args["column"] != nil {
+				lines[len(lines)-1] += text // the rest of a split line
+				continue
+			}
 			lines = append(lines, text)
 		}
 		if m == nil {
 			return lines, pages
 		}
-		n, _ := strconv.Atoi(res.Output[m[2]:m[3]])
+		n, _ := strconv.Atoi(m[1])
 		args["offset"] = float64(n)
+		delete(args, "column")
+		if m[2] != "" {
+			c, _ := strconv.Atoi(m[2])
+			args["column"] = float64(c)
+		}
 	}
 }
 
@@ -106,7 +115,7 @@ func TestReadPageStopsAfterThePage(t *testing.T) {
 		"bytes": {pageBytes: 1000},
 	} {
 		r := &failAfter{r: strings.NewReader(big), n: 8 << 10}
-		page, err := readPage(context.Background(), r, 1, tc.limit, tc.pageBytes)
+		page, err := readPage(context.Background(), r, 1, 1, tc.limit, tc.pageBytes)
 		if err != nil || !nextOffset.MatchString(page) {
 			t.Errorf("%s: page ends %q, error %v", name, page[max(0, len(page)-80):], err)
 		}
@@ -122,14 +131,20 @@ func TestReadFileLimitAtEndHasNoFooter(t *testing.T) {
 	}
 }
 
-func TestReadFileShortensOversizedLine(t *testing.T) {
-	dir, path := writeTemp(t, strings.Repeat("é", 10000)+"\nnext\n")
-	got, pages := readAll(t, dir, path, 4096)
-	if pages != 2 || len(got) != 2 || got[1] != "next" {
-		t.Fatalf("pages=%d lines=%d", pages, len(got))
-	}
-	if !strings.HasSuffix(got[0], "[line shortened]") {
-		t.Error("missing shortened marker")
+func TestReadFileSplitsOversizedLines(t *testing.T) {
+	for name, want := range map[string][]string{
+		"in the middle": {"first", strings.Repeat("é", 10000), "next"},
+		"last line":     {"first", strings.Repeat("x", 10000)},
+		"only line":     {strings.Repeat("€", 5000)},
+		"not UTF-8":     {strings.Repeat("\x80", 5000), "next"},
+	} {
+		dir, path := writeTemp(t, strings.Join(want, "\n"))
+		for _, maxBytes := range []int{MinResultBytes, 4096} {
+			got, _ := readAll(t, dir, path, maxBytes)
+			if strings.Join(got, "\n") != strings.Join(want, "\n") {
+				t.Errorf("%s, maxBytes=%d: content differs after paging", name, maxBytes)
+			}
+		}
 	}
 }
 
@@ -142,6 +157,8 @@ func TestReadFileRejectsBadArgs(t *testing.T) {
 		"fractional offset": {"path": path, "offset": 1.5},
 		"text limit":        {"path": path, "limit": "ten"},
 		"past end":          {"path": path, "offset": float64(9)},
+		"zero column":       {"path": path, "column": float64(0)},
+		"past end of line":  {"path": path, "column": float64(2)},
 		"outside workspace": {"path": filepath.Join(outside, "file.txt")},
 	} {
 		if res := NewReadFileTool(dir, 32768).Execute(context.Background(), args); !res.Error {
