@@ -153,6 +153,7 @@ func RunToolLoop(ctx context.Context, provider llm.Provider,
 			Role:      "assistant",
 			Content:   resp.Content,
 			ToolCalls: resp.ToolCalls,
+			Reasoning: resp.Reasoning,
 		})
 
 		results := make([]llm.ToolResultContent, len(resp.ToolCalls))

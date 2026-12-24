@@ -11,6 +11,9 @@ type Config struct {
 	// MaxRetries is how often an OpenAI-compatible request is retried after a
 	// temporary failure. Zero disables retries.
 	MaxRetries int `mapstructure:"max_retries"`
+	// DropReasoning stops sending the model's reasoning back to an
+	// OpenAI-compatible server, for servers that reject it.
+	DropReasoning bool `mapstructure:"drop_reasoning"`
 }
 
 // Provider defaults

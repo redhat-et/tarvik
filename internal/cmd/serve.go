@@ -148,6 +148,8 @@ func addAgentFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("llm-timeout", 45, "Timeout of one LLM request attempt in seconds")
 	cmd.Flags().Int("llm-max-retries", llm.DefaultMaxRetries,
 		"Retries after a temporary LLM failure such as 429 or 503 (OpenAI-compatible providers; 0 = none)")
+	cmd.Flags().Bool("llm-drop-reasoning", false,
+		"do not send the model's reasoning back to an OpenAI-compatible server (for servers that reject it)")
 	cmd.Flags().String("workspace", "",
 		"Workspace directory path (default: /workspace)")
 	cmd.Flags().String("workspace-profile", "tarvik",
@@ -171,6 +173,7 @@ func bindAgentFlags(cmd *cobra.Command) {
 	_ = v.BindPFlag("llm.max_tokens", cmd.Flags().Lookup("llm-max-tokens"))
 	_ = v.BindPFlag("llm.timeout_seconds", cmd.Flags().Lookup("llm-timeout"))
 	_ = v.BindPFlag("llm.max_retries", cmd.Flags().Lookup("llm-max-retries"))
+	_ = v.BindPFlag("llm.drop_reasoning", cmd.Flags().Lookup("llm-drop-reasoning"))
 	_ = v.BindPFlag("session_db", cmd.Flags().Lookup("session-db"))
 }
 
