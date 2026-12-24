@@ -2,6 +2,7 @@ package exec
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -101,7 +102,18 @@ func (t *execTool) Execute(ctx context.Context, args map[string]any) *tools.Tool
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "sh", "-c", command)
+	startInGroup(cmd)
+	cmd.Cancel = func() error { return killGroup(cmd) }
+	// A program that the shell started can keep the output open after the shell
+	// exits. Without a limit, CombinedOutput waits for it forever.
+	cmd.WaitDelay = timeout
 	output, err := cmd.CombinedOutput()
+	outputStillOpen := errors.Is(err, exec.ErrWaitDelay)
+	// If the shell failed, err holds its exit status and not ErrWaitDelay, so
+	// check the context too.
+	if outputStillOpen || ctx.Err() != nil {
+		_ = killGroup(cmd) // the group may be gone already
+	}
 
 	result := string(output)
 	if len(result) > t.config.MaxOutput {
@@ -109,7 +121,7 @@ func (t *execTool) Execute(ctx context.Context, args map[string]any) *tools.Tool
 	}
 
 	if err != nil {
-		if ctx.Err() == context.DeadlineExceeded {
+		if outputStillOpen || ctx.Err() == context.DeadlineExceeded {
 			return tools.Errorf("Command timed out after %ds: %s", t.config.Timeout, command)
 		}
 		return &tools.ToolResult{
