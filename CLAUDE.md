@@ -33,9 +33,10 @@ container images on `ghcr.io/redhat-et/tarvik`, and a Homebrew
 cask. Version is injected via ldflags into
 `internal/cmd.version`.
 
-Three Dockerfiles:
+Three container files:
 
-- `Dockerfile` — local dev builds (multi-stage with Go builder)
+- `Containerfile` — local dev builds with `make image` (multi-stage with Go
+  builder, same hardened base and tools as the release image)
 - `Dockerfile.release` — GoReleaser builds (Red Hat hardened image
   registry.access.redhat.com/hi/core-runtime, pre-built binary)
 - `Containerfile.openshell` — OpenShell sandbox image (`-openshell` tag;

@@ -61,7 +61,7 @@ Key config files in the config directory:
 ## Container images
 
 ```bash
-make image              # dev image from Dockerfile (Alpine)
+make image              # dev image from Containerfile (hardened)
 make image-push         # push to ghcr.io/redhat-et/tarvik
 make image-security     # hardened image from containers/Containerfile.security
 ```
