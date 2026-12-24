@@ -42,7 +42,7 @@ image:
 	$(CONTAINER_ENGINE) build \
 		--platform linux/amd64 \
 		-t $(REGISTRY):$(DEV_TAG) \
-		-f Dockerfile .
+		-f Containerfile .
 
 image-push: image
 	$(CONTAINER_ENGINE) push $(REGISTRY):$(DEV_TAG)
