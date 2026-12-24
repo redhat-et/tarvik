@@ -24,6 +24,7 @@ func TestExecToolTimeoutStopsChildren(t *testing.T) {
 	}{
 		{"shell waits for its child", "sleep 30 & echo $! >%s; wait"},
 		{"shell exits before its child", "sleep 30 & echo $! >%s"},
+		{"shell fails before its child", "sleep 30 & echo $! >%s; exit 1"},
 	}
 
 	for _, tt := range tests {

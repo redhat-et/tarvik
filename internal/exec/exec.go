@@ -109,7 +109,9 @@ func (t *execTool) Execute(ctx context.Context, args map[string]any) *tools.Tool
 	cmd.WaitDelay = timeout
 	output, err := cmd.CombinedOutput()
 	outputStillOpen := errors.Is(err, exec.ErrWaitDelay)
-	if outputStillOpen {
+	// If the shell failed, err holds its exit status and not ErrWaitDelay, so
+	// check the context too.
+	if outputStillOpen || ctx.Err() != nil {
 		_ = killGroup(cmd) // the group may be gone already
 	}
 
