@@ -38,6 +38,8 @@ type OpenAICompatProvider struct {
 	retryDelay   time.Duration
 	client       *http.Client
 	providerName string
+	// dropReasoning keeps the model's reasoning out of later requests.
+	dropReasoning bool
 }
 
 // openAIChatRequest represents the request body for OpenAI chat completions API
@@ -112,6 +114,9 @@ type openAIStreamChunk struct {
 			Role      string                  `json:"role,omitempty"`
 			Content   string                  `json:"content,omitempty"`
 			ToolCalls []openAIStreamToolDelta `json:"tool_calls,omitempty"`
+			// Servers use one of these two names for the reasoning text.
+			ReasoningContent string `json:"reasoning_content,omitempty"`
+			Reasoning        string `json:"reasoning,omitempty"`
 		} `json:"delta"`
 		FinishReason *string `json:"finish_reason"`
 	} `json:"choices"`
@@ -183,15 +188,16 @@ func NewOpenAICompatProvider(cfg llm.Config) (*OpenAICompatProvider, error) {
 	}
 
 	return &OpenAICompatProvider{
-		baseURL:      cfg.BaseURL,
-		apiKey:       cfg.APIKey,
-		model:        cfg.Model,
-		maxTokens:    cfg.MaxTokens,
-		timeout:      time.Duration(cfg.Timeout) * time.Second,
-		maxRetries:   cfg.MaxRetries,
-		retryDelay:   baseRetryDelay,
-		client:       egress.NewClient(0),
-		providerName: providerName,
+		baseURL:       cfg.BaseURL,
+		apiKey:        cfg.APIKey,
+		model:         cfg.Model,
+		maxTokens:     cfg.MaxTokens,
+		timeout:       time.Duration(cfg.Timeout) * time.Second,
+		maxRetries:    cfg.MaxRetries,
+		retryDelay:    baseRetryDelay,
+		client:        egress.NewClient(0),
+		providerName:  providerName,
+		dropReasoning: cfg.DropReasoning,
 	}, nil
 }
 
@@ -306,6 +312,11 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 			if msg.Content != "" {
 				assistantMsg["content"] = msg.Content
 			}
+			// Use the server's own field name, so that a server that reports
+			// no reasoning never receives a field it may not know.
+			if msg.Reasoning.Text != "" && !p.dropReasoning {
+				assistantMsg[msg.Reasoning.Field] = msg.Reasoning.Text
+			}
 			if len(msg.ToolCalls) > 0 {
 				var tcs []openAIToolCall
 				for _, tc := range msg.ToolCalls {
@@ -401,7 +412,7 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 	}
 
 	// Parse SSE stream
-	var contentBuf strings.Builder
+	var contentBuf, reasoningContent, reasoning strings.Builder
 	var finishReason string
 	var usage *openAIUsage
 
@@ -455,6 +466,9 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		}
 
 		choice := chunk.Choices[0]
+
+		reasoningContent.WriteString(choice.Delta.ReasoningContent)
+		reasoning.WriteString(choice.Delta.Reasoning)
 
 		// Accumulate text content
 		if choice.Delta.Content != "" {
@@ -510,6 +524,13 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 	// Build response
 	resp := &llm.Response{
 		Content: contentBuf.String(),
+	}
+
+	// A server that fills both fields sends the same text twice.
+	if reasoningContent.Len() > 0 {
+		resp.Reasoning = llm.Reasoning{Field: "reasoning_content", Text: reasoningContent.String()}
+	} else if reasoning.Len() > 0 {
+		resp.Reasoning = llm.Reasoning{Field: "reasoning", Text: reasoning.String()}
 	}
 
 	switch finishReason {

@@ -42,6 +42,15 @@ type Message struct {
 	Content     string              // text content (for user/assistant)
 	ToolCalls   []ToolCall          // tool calls (assistant only)
 	ToolResults []ToolResultContent // tool results (tool role only)
+	Reasoning   Reasoning           // reasoning behind the message (assistant only)
+}
+
+// Reasoning is the model's thinking before an answer or a tool call. It is not
+// part of the answer. Sending it back with the next request of the same task
+// keeps a reasoning model from working out the same things again.
+type Reasoning struct {
+	Field string // name of the API field that carried the text
+	Text  string
 }
 
 // Usage tracks token consumption from an LLM response.
@@ -58,6 +67,7 @@ type Response struct {
 	StopReason StopReason
 	Content    string     // text content (may be empty if only tool calls)
 	ToolCalls  []ToolCall // tool calls (empty if end_turn)
+	Reasoning  Reasoning  // empty if the server reports none
 	Usage      Usage
 }
 
