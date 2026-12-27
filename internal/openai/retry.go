@@ -10,7 +10,9 @@ import (
 	"math/rand/v2"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"strconv"
+	"sync/atomic"
 	"time"
 )
 
@@ -26,15 +28,21 @@ const (
 // connection that fails, or status 408, 429, 500, 502, 503, or 504. Every attempt
 // has its own timeout, which also covers reading the body, so the caller must
 // call cancel after closing it. The last response is returned whatever its
-// status. An attempt that times out is not retried, because repeating slow
-// requests makes an overloaded server slower.
+// status. A timeout before the connection is ready, such as a TLS handshake
+// timeout, is retried, because the server never got the request. A later
+// timeout is not, because repeating slow requests makes an overloaded server
+// slower.
 func (p *OpenAICompatProvider) send(ctx context.Context, body []byte) (
 	*http.Response, context.CancelFunc, error) {
 
 	for attempt := 0; ; attempt++ {
 		attemptCtx, cancel := context.WithTimeout(ctx, p.timeout)
 
-		req, err := http.NewRequestWithContext(attemptCtx, http.MethodPost,
+		var connected atomic.Bool
+		traceCtx := httptrace.WithClientTrace(attemptCtx, &httptrace.ClientTrace{
+			GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
+		})
+		req, err := http.NewRequestWithContext(traceCtx, http.MethodPost,
 			p.baseURL+"/chat/completions", bytes.NewReader(body))
 		if err != nil {
 			cancel()
@@ -46,7 +54,9 @@ func (p *OpenAICompatProvider) send(ctx context.Context, body []byte) (
 		resp, err := p.client.Do(req)
 		var retry bool
 		if err != nil {
-			retry = ctx.Err() == nil && !isTimeout(err)
+			// The attempt's own timeout is the user's limit, also while connecting.
+			retry = ctx.Err() == nil && attemptCtx.Err() == nil &&
+				(!isTimeout(err) || !connected.Load())
 		} else {
 			retry = isTemporaryStatus(resp.StatusCode)
 		}
