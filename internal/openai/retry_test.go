@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -101,6 +103,54 @@ func TestTimeoutIsNotRetried(t *testing.T) {
 	}
 	if calls.Load() != 1 {
 		t.Errorf("%d calls, want 1", calls.Load())
+	}
+}
+
+// stallFirst accepts the first connection but never answers on it, so the
+// client's TLS handshake times out.
+type stallFirst struct {
+	net.Listener
+	stalled net.Conn
+}
+
+func (l *stallFirst) Accept() (net.Conn, error) {
+	if l.stalled == nil {
+		conn, err := l.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		l.stalled = conn
+	}
+	return l.Listener.Accept()
+}
+
+func TestHandshakeTimeoutIsRetried(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			_, _ = io.WriteString(w, okStream)
+		}))
+	stall := &stallFirst{Listener: srv.Listener}
+	srv.Listener = stall
+	srv.StartTLS()
+	t.Cleanup(func() {
+		srv.Close()
+		if stall.stalled != nil {
+			_ = stall.stalled.Close()
+		}
+	})
+
+	client := srv.Client()
+	client.Transport.(*http.Transport).TLSHandshakeTimeout = 100 * time.Millisecond
+	p := newTestProvider(srv.URL, client)
+	p.maxRetries = 1
+	p.retryDelay = time.Millisecond
+	if _, err := ask(context.Background(), p); err != nil {
+		t.Errorf("error = %v, want a retry after the handshake timeout", err)
+	}
+	if calls.Load() != 1 {
+		t.Errorf("the server got %d requests, want 1", calls.Load())
 	}
 }
 
