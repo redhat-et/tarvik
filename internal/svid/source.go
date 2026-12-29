@@ -14,7 +14,7 @@ import (
 
 const (
 	fetchTimeout = 5 * time.Second
-	// retryDelay keeps a SPIRE outage from slowing down every call.
+	// retryDelay is the time between two tries to renew a token.
 	retryDelay = 10 * time.Second
 	// minLeft is the time that a token must still be valid to be used.
 	minLeft = 10 * time.Second
@@ -23,17 +23,19 @@ const (
 // FetchFunc gets a new token for an audience.
 type FetchFunc func(ctx context.Context, audience string) (token string, expiry time.Time, err error)
 
-// Source keeps the token in memory and renews it after half of its lifetime.
+// Source keeps the token in memory. After half of its lifetime, the next call
+// starts a renewal in the background.
 // It is safe for concurrent use.
 type Source struct {
 	audience string
 	fetch    FetchFunc
 
 	// lock is a channel, because a cancelled caller must not wait for it.
-	lock    chan struct{}
-	token   string
-	expiry  time.Time
-	renewAt time.Time
+	lock     chan struct{}
+	token    string
+	expiry   time.Time
+	renewAt  time.Time
+	renewing bool
 }
 
 // NewSource returns a source that gets its tokens from fetch.
@@ -58,8 +60,7 @@ func NewWorkloadSource(socket, audience string) *Source {
 	})
 }
 
-// Token returns a valid token. If SPIRE doesn't answer, it returns the old
-// token as long as that is still valid.
+// Token returns a valid token. It waits for SPIRE only if there is none.
 func (s *Source) Token(ctx context.Context) (string, error) {
 	select {
 	case s.lock <- struct{}{}:
@@ -68,26 +69,46 @@ func (s *Source) Token(ctx context.Context) (string, error) {
 		return "", ctx.Err()
 	}
 
-	usable := s.token != "" && time.Until(s.expiry) >= minLeft
-	if usable && time.Now().Before(s.renewAt) {
+	if s.token != "" && time.Until(s.expiry) >= minLeft {
+		if !s.renewing && !time.Now().Before(s.renewAt) {
+			s.renewing = true
+			go s.renew()
+		}
 		return s.token, nil
 	}
 
 	fetchCtx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
 	token, expiry, err := s.fetch(fetchCtx, s.audience)
-	switch {
-	case err == nil:
-		s.token, s.expiry = token, expiry
-		s.renewAt = time.Now().Add(time.Until(expiry) / 2)
-		return token, nil
-	case ctx.Err() != nil:
-		return "", ctx.Err()
-	case usable:
-		s.renewAt = time.Now().Add(retryDelay)
-		slog.Warn("could not renew the SPIFFE token, using the old one", "expires", s.expiry, "error", err)
-		return s.token, nil
-	default:
+	if err != nil {
 		return "", fmt.Errorf("get SPIFFE token for audience %q: %w", s.audience, err)
 	}
+	s.keep(token, expiry)
+	return token, nil
+}
+
+// renew doesn't use the context of a caller: a short deadline there must not
+// stop the renewal.
+func (s *Source) renew() {
+	ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
+	defer cancel()
+	token, expiry, err := s.fetch(ctx, s.audience)
+
+	s.lock <- struct{}{}
+	defer func() { <-s.lock }()
+	s.renewing = false
+	if err != nil {
+		s.renewAt = time.Now().Add(retryDelay)
+		slog.Warn("could not renew the SPIFFE token, using the old one", "expires", s.expiry, "error", err)
+		return
+	}
+	if expiry.After(s.expiry) {
+		s.keep(token, expiry)
+	}
+}
+
+// keep needs the lock.
+func (s *Source) keep(token string, expiry time.Time) {
+	s.token, s.expiry = token, expiry
+	s.renewAt = time.Now().Add(time.Until(expiry) / 2)
 }

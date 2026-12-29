@@ -14,14 +14,18 @@ const Header = "X-Workload-Token"
 
 // Client returns an egress client that sends the token with each request to
 // the scheme and host of serverURL. It refuses other hosts and redirects, so
-// the token can't leave for another server.
+// the token can't leave for another server. Plain HTTP doesn't use a proxy.
 func (s *Source) Client(serverURL string) (*http.Client, error) {
 	u, err := url.Parse(serverURL)
 	if err != nil || u.Host == "" {
 		return nil, errors.New("the server URL must be absolute")
 	}
 	c := egress.NewClient(0)
-	c.Transport = &transport{source: s, next: c.Transport, scheme: u.Scheme, host: u.Host}
+	next := egress.NewTransport()
+	if u.Scheme != "https" {
+		next.Proxy = nil // a proxy could read the token
+	}
+	c.Transport = &transport{source: s, next: next, scheme: u.Scheme, host: u.Host}
 	c.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return errors.New("redirects are not followed with a SPIFFE token")
 	}

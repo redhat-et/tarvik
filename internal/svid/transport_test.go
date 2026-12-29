@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -74,6 +75,59 @@ func TestClient_OtherHostRefused(t *testing.T) {
 	}
 }
 
+func TestClient_NoRedirectOnSameHost(t *testing.T) {
+	var requests int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		http.Redirect(w, r, "/other", http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+	if err := get(client(t, NewSource("aud", (&fakeSpire{}).fetch), srv.URL), srv.URL); err == nil {
+		t.Error("want an error for a redirect")
+	}
+	if requests != 1 {
+		t.Errorf("%d requests, want 1", requests)
+	}
+}
+
+func TestClient_OtherSchemeRefused(t *testing.T) {
+	var got []string
+	srv := recorder(t, &got) // plain HTTP
+	c := client(t, NewSource("aud", (&fakeSpire{}).fetch), strings.Replace(srv.URL, "http:", "https:", 1))
+	if err := get(c, srv.URL); err == nil || len(got) != 0 {
+		t.Errorf("error = %v, %d requests, want an error and no request", err, len(got))
+	}
+}
+
+// An HTTP proxy could read the token of a plain HTTP request. For HTTPS, it
+// sees only the host.
+func TestClient_NoProxyForPlainHTTP(t *testing.T) {
+	for url, want := range map[string]bool{"http://praxis:8090/mcp": false, "https://praxis:8443/mcp": true} {
+		c := client(t, NewSource("aud", (&fakeSpire{}).fetch), url)
+		next := c.Transport.(*transport).next.(*http.Transport)
+		if got := next.Proxy != nil; got != want {
+			t.Errorf("%s: uses a proxy = %v, want %v", url, got, want)
+		}
+	}
+}
+
+func TestClient_CallerRequestUnchanged(t *testing.T) {
+	var got []string
+	srv := recorder(t, &got)
+	req, err := http.NewRequest(http.MethodGet, srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := client(t, NewSource("aud", (&fakeSpire{}).fetch), srv.URL).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if req.Header.Get(Header) != "" {
+		t.Error("the token is in the caller's request")
+	}
+}
+
 func TestClient_NewTokenAfterRenewal(t *testing.T) {
 	var got []string
 	srv := recorder(t, &got)
@@ -82,7 +136,7 @@ func TestClient_NewTokenAfterRenewal(t *testing.T) {
 	if err := get(c, srv.URL); err != nil {
 		t.Fatal(err)
 	}
-	s.renewAt = time.Now() // a real server and a fake clock don't go together
+	s.expiry = time.Now() // a real server and a fake clock don't go together
 	if err := get(c, srv.URL); err != nil {
 		t.Fatal(err)
 	}
