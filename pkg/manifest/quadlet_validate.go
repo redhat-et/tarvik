@@ -1,0 +1,139 @@
+package manifest
+
+import (
+	"errors"
+	"fmt"
+	"path"
+	"regexp"
+	"strings"
+)
+
+// Values that go into a unit file must match these allowlists. A line break
+// could add a setting to the unit, a comma an option to a mount, and systemd
+// replaces "%".
+var (
+	quadletName       = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	quadletImage      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/:@-]*$`)
+	quadletEnv        = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	quadletSecretName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+	quadletPath       = regexp.MustCompile(`^/[A-Za-z0-9._/-]+$`)
+)
+
+// reservedAgentNames would replace another unit: Podman names the service of
+// tarvik.network "tarvik-network", and orches runs as "orches".
+var reservedAgentNames = map[string]bool{"tarvik-network": true, "orches": true}
+
+// validateQuadlets checks all manifests and returns all errors together.
+func validateQuadlets(sources []ManifestSource, opts QuadletOptions) error {
+	var errs []error
+	if err := validateConfigRoot(opts.ConfigRoot); err != nil {
+		errs = append(errs, err)
+	}
+
+	names, ports := map[string]string{}, map[int]string{}
+	for _, src := range sources {
+		for _, err := range quadletAgentErrors(src.Manifest) {
+			errs = append(errs, fmt.Errorf("%s: %w", src.Path, err))
+		}
+		name, port := src.Manifest.Metadata.Name, src.Manifest.Spec.Deploy.HostPort
+		if first, ok := names[name]; ok {
+			errs = append(errs, fmt.Errorf("%s: duplicate agent name %q, also in %s", src.Path, name, first))
+		} else {
+			names[name] = src.Path
+		}
+		if port == 0 {
+			continue
+		}
+		if first, ok := ports[port]; ok {
+			errs = append(errs, fmt.Errorf("%s: host port %d is already used in %s", src.Path, port, first))
+		} else {
+			ports[port] = src.Path
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func validateConfigRoot(root string) error {
+	if root == "" {
+		return nil
+	}
+	p := strings.TrimPrefix(root, "%h")
+	if !quadletPath.MatchString(p) || path.Clean(p) != strings.TrimSuffix(p, "/") {
+		return fmt.Errorf("config root %q must be an absolute path or start with %%h/", root)
+	}
+	return nil
+}
+
+func quadletAgentErrors(m *AgentManifest) []error {
+	var errs []error
+	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+
+	name := m.Metadata.Name
+	if !quadletName.MatchString(name) {
+		add("metadata.name %q must have only a-z, 0-9 and -, and up to 63 characters", name)
+	}
+	if reservedAgentNames[name] {
+		add("metadata.name %q is reserved", name)
+	}
+
+	d := m.Spec.Deploy
+	if !quadletImage.MatchString(m.Spec.Base.Image) {
+		add("spec.base.image %q is not a valid image name", m.Spec.Base.Image)
+	}
+	if d.Image != "" && !quadletImage.MatchString(d.Image) {
+		add("spec.deploy.image %q is not a valid image name", d.Image)
+	}
+	if d.Replicas < 0 || d.Replicas > 1 {
+		add("spec.deploy.replicas must be 1 for Quadlets, not %d", d.Replicas)
+	}
+	if d.HostPort != 0 && (d.HostPort < 1024 || d.HostPort > 65535) {
+		add("spec.deploy.hostPort must be between 1024 and 65535, not %d", d.HostPort)
+	}
+	if d.Resources.Limits.Memory != "" {
+		if _, err := memoryBytes(d.Resources.Limits.Memory); err != nil {
+			add("spec.deploy.resources.limits: %w", err)
+		}
+	}
+	if d.Resources.Limits.CPU != "" {
+		if _, err := cpuCount(d.Resources.Limits.CPU); err != nil {
+			add("spec.deploy.resources.limits: %w", err)
+		}
+	}
+
+	skills := map[string]bool{}
+	for _, s := range m.Spec.Skills {
+		if !quadletName.MatchString(s.Name) {
+			add("skill name %q must have only a-z, 0-9 and -, and up to 63 characters", s.Name)
+		}
+		if skills[s.Name] {
+			add("duplicate skill %q", s.Name)
+		}
+		skills[s.Name] = true
+		if !quadletImage.MatchString(s.Image) {
+			add("skill %q: %q is not a valid image name", s.Name, s.Image)
+		}
+	}
+
+	if dir := m.Spec.Runtime.SkillsDir; dir != "" {
+		if !quadletPath.MatchString(dir) || path.Clean(dir) != dir {
+			add("spec.runtime.skillsDir %q must be an absolute path without special characters", dir)
+		} else if dir == "/config/agent" || strings.HasPrefix(dir, "/config/agent/") {
+			add("spec.runtime.skillsDir %q must be outside /config/agent, which is read-only", dir)
+		}
+	}
+
+	targets := map[string]bool{}
+	for _, s := range m.Spec.Secrets {
+		if !quadletEnv.MatchString(s.Name) {
+			add("secret name %q is not a valid environment variable", s.Name)
+		}
+		if targets[s.Name] {
+			add("duplicate secret %q", s.Name)
+		}
+		targets[s.Name] = true
+		if s.PodmanSecret != "" && !quadletSecretName.MatchString(s.PodmanSecret) {
+			add("secret %s: podmanSecret %q is not a valid name", s.Name, s.PodmanSecret)
+		}
+	}
+	return errs
+}

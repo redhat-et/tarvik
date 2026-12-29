@@ -56,6 +56,9 @@ type quadletAgent struct {
 // GenerateQuadlets returns the Podman Quadlets for a set of agents. The same
 // input always gives the same output, so the files can be committed to Git.
 func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOutput, error) {
+	if err := validateQuadlets(sources, opts); err != nil {
+		return nil, err
+	}
 	out := &QuadletOutput{Files: map[string]string{"tarvik.network": quadletNetwork}}
 	secrets, notes := map[string]bool{}, map[string]bool{}
 
