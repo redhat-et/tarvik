@@ -93,6 +93,7 @@ spec:
 | `spec.skills` | OCI image volumes mounted at `/config/agent/skills/` |
 | `spec.runtime` | Agent-config.yaml settings (tool allowlist, loop) |
 | `spec.mcpServers` | MCP servers, with the same fields as `tools.mcp` in `agent-config.yaml` |
+| `spec.env` | Plain environment variables, for example `LLM_BASE_URL` and `LLM_MODEL` |
 | `spec.secrets` | Required environment variables (values never stored) |
 | `spec.secrets[].podmanSecret` | Name of the secret on the server, only for Quadlets |
 | `spec.deploy.image` | The built agent image used in the K8s Deployment |
@@ -213,6 +214,21 @@ tarvik deploy --manifest agent-manifest.yaml \
 
 oc apply -f deploy/nps-agent/k8s/
 ```
+
+### Plain variables
+
+Use `spec.env` for settings that aren't secret:
+
+```yaml
+  env:
+    LLM_BASE_URL: https://models.example.com/v1
+    LLM_MODEL: my-model
+```
+
+The values are written to the generated Deployment. A name that
+looks like a secret, for example `LLM_API_KEY`, is an error in
+`spec.env`, and so is an empty value. The agent gets each value
+exactly as written: `$(NAME)` and `${NAME}` aren't replaced.
 
 ### Secret resolution
 

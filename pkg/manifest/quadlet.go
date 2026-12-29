@@ -50,6 +50,7 @@ type quadletAgent struct {
 	SkillsDir  string
 	Skills     []SkillRef
 	Secrets    []quadletSecret
+	Env        map[string]string
 	Memory     int64
 	CPUs       string
 }
@@ -61,7 +62,7 @@ func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOu
 		return nil, err
 	}
 	out := &QuadletOutput{Files: map[string]string{"tarvik.network": quadletNetwork}}
-	secrets, notes := map[string]bool{}, quadletNotes{}
+	secrets, notes := map[string]bool{}, deployNotes{}
 
 	for _, src := range sources {
 		if err := addQuadletAgent(out.Files, secrets, notes, src.Manifest, opts); err != nil {
@@ -73,7 +74,7 @@ func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOu
 	return out, nil
 }
 
-func addQuadletAgent(files map[string]string, secrets map[string]bool, notes quadletNotes,
+func addQuadletAgent(files map[string]string, secrets map[string]bool, notes deployNotes,
 	src *AgentManifest, opts QuadletOptions) error {
 	m := *src // a copy: SkillsDir below must not change the caller's manifest
 	if m.Spec.Runtime.SkillsDir == "" && len(m.Spec.Skills) > 0 {
@@ -93,6 +94,7 @@ func addQuadletAgent(files map[string]string, secrets map[string]bool, notes qua
 		ConfigPath: "./" + name,
 		SkillsDir:  m.Spec.Runtime.SkillsDir,
 		Skills:     m.Spec.Skills,
+		Env:        m.Spec.Env,
 	}
 	if agent.Image == "" {
 		agent.Image = m.Spec.Base.Image
@@ -136,18 +138,7 @@ func addQuadletAgent(files map[string]string, secrets map[string]bool, notes qua
 	if len(m.Spec.Tools) > 0 && m.Spec.Deploy.Image == "" {
 		notes.add(name, "spec.tools is ignored without spec.deploy.image, the image built with these tools")
 	}
-	for _, s := range m.Spec.MCPServers {
-		const text = "the %s of MCP server %q is written to the output: don't put secrets there"
-		if len(s.Env) > 0 {
-			notes.add(name, text, "env", s.Name)
-		}
-		if len(s.Args) > 0 {
-			notes.add(name, text, "args list", s.Name)
-		}
-		if strings.Contains(s.URL, "?") {
-			notes.add(name, text, "url query", s.Name)
-		}
-	}
+	addMCPNotes(notes, &m)
 
 	var unit bytes.Buffer
 	if err := quadletContainerTemplate.Execute(&unit, agent); err != nil {
@@ -159,16 +150,32 @@ func addQuadletAgent(files map[string]string, secrets map[string]bool, notes qua
 	return nil
 }
 
-// quadletNotes maps a message to the agents that it is about.
-type quadletNotes map[string][]string
+// addMCPNotes warns about settings of MCP servers that may hold secrets.
+func addMCPNotes(notes deployNotes, m *AgentManifest) {
+	const text = "the %s of MCP server %q is written to the output: don't put secrets there"
+	for _, s := range m.Spec.MCPServers {
+		if len(s.Env) > 0 {
+			notes.add(m.Metadata.Name, text, "env", s.Name)
+		}
+		if len(s.Args) > 0 {
+			notes.add(m.Metadata.Name, text, "args list", s.Name)
+		}
+		if strings.Contains(s.URL, "?") {
+			notes.add(m.Metadata.Name, text, "url query", s.Name)
+		}
+	}
+}
 
-func (n quadletNotes) add(agent, format string, args ...any) {
+// deployNotes maps a message to the agents that it is about.
+type deployNotes map[string][]string
+
+func (n deployNotes) add(agent, format string, args ...any) {
 	text := fmt.Sprintf(format, args...)
 	n[text] = append(n[text], agent)
 }
 
 // list names at most three agents per message, because there may be hundreds.
-func (n quadletNotes) list() []string {
+func (n deployNotes) list() []string {
 	const show = 3
 	var list []string
 	for _, text := range slices.Sorted(maps.Keys(n)) {
@@ -204,7 +211,9 @@ NetworkName=tarvik
 Subnet=10.89.64.0/20
 `
 
-var quadletContainerTemplate = template.Must(template.New("container").Parse(quadletHeader + `[Unit]
+var quadletContainerTemplate = template.Must(template.New("container").Funcs(template.FuncMap{
+	"env": quadletEnvLine,
+}).Parse(quadletHeader + `[Unit]
 Description=Tarvik agent {{.Name}}
 StartLimitIntervalSec=0
 
@@ -224,6 +233,9 @@ Mount=type=image,source={{.Image}},destination={{$.SkillsDir}}/{{.Name}}
 {{- end}}
 {{- range .Secrets}}
 Secret={{.Name}},type=env,target={{.Target}}
+{{- end}}
+{{- range $name, $value := .Env}}
+Environment={{env $name $value}}
 {{- end}}
 {{- if .Memory}}
 Memory={{.Memory}}

@@ -28,10 +28,9 @@ spec:
     - {name: document-summarizer, image: "quay.io/skillimage/business/document-summarizer:1.2.0"}
   mcpServers:
     - {name: ledger, transport: streamable_http, url: "http://ledger-mcp:8000/mcp"}
+  env: {LLM_BASE_URL: "https://models.example.com/v1", LLM_MODEL: my-model}
   secrets:
     - {name: LLM_API_KEY, required: true, podmanSecret: finance-llm-key}
-    - {name: LLM_BASE_URL, required: true, podmanSecret: llm-base-url}
-    - {name: LLM_MODEL, required: true, podmanSecret: llm-model}
   deploy: {hostPort: 9001, resources: {limits: {cpu: 500m, memory: 128Mi}}}
 ```
 
@@ -39,7 +38,9 @@ spec:
 - **Images:** use a version tag or a digest. Podman doesn't download an image again if one with the same name is
   present, so a new `latest` isn't used.
 - **Model:** set `LLM_BASE_URL` and `LLM_MODEL` if you use your own model. Without them, Tarvik sends the key and the
-  prompts to a public provider. The manifest has no field for plain variables, so declare them as secrets.
+  prompts to a public provider.
+- **`env`:** plain environment variables. Their values are written to the output, so keys and passwords belong in
+  `secrets`. If the address of your model shouldn't be in Git, declare it in `secrets` too.
 - **`podmanSecret`:** the name of the secret on the server. Agents can share one, for example per department. Without
   it, the name is the same as the variable.
 - **`hostPort`:** publishes the agent on `127.0.0.1` of the server. Without it, only other containers in the network
@@ -68,8 +69,6 @@ Run these commands as the user that will own the agents:
 ```bash
 loginctl enable-linger "$USER"     # keep the agents running without a login
 printf '%s' "$LLM_API_KEY" | podman secret create finance-llm-key -
-printf '%s' "$LLM_BASE_URL" | podman secret create llm-base-url -
-printf '%s' "$LLM_MODEL" | podman secret create llm-model -
 ```
 
 ## Deploy without a GitOps tool

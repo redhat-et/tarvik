@@ -14,7 +14,6 @@ import (
 var (
 	quadletName       = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 	quadletImage      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/:@-]*$`)
-	quadletEnv        = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	quadletSecretName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 	quadletPath       = regexp.MustCompile(`^/[A-Za-z0-9._/-]+$`)
 )
@@ -133,7 +132,7 @@ func quadletAgentErrors(m *AgentManifest) []error {
 
 	targets := map[string]bool{}
 	for _, s := range m.Spec.Secrets {
-		if !quadletEnv.MatchString(s.Name) {
+		if !envName.MatchString(s.Name) {
 			add("secret name %q is not a valid environment variable", s.Name)
 		}
 		if targets[s.Name] {

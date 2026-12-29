@@ -14,10 +14,13 @@ type K8sOutput struct {
 	Service        string
 	ServiceAccount string
 	Secret         string
+	Notes          []string // messages about risky settings
 }
 
 func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error) {
-	output := &K8sOutput{}
+	notes := deployNotes{}
+	addMCPNotes(notes, m)
+	output := &K8sOutput{Notes: notes.list()}
 
 	agentConfigYAML, err := BuildAgentConfigYAML(m)
 	if err != nil {
@@ -60,6 +63,7 @@ func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error
 		Replicas       int
 		Resources      ResourceConfig
 		HasSecrets     bool
+		Env            map[string]string
 	}{
 		Name:           m.Metadata.Name,
 		AgentImage:     agentImage,
@@ -68,6 +72,7 @@ func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error
 		Replicas:       m.Spec.Deploy.Replicas,
 		Resources:      m.Spec.Deploy.Resources,
 		HasSecrets:     len(secrets) > 0,
+		Env:            m.Spec.Env,
 	}
 	if deployData.Replicas == 0 {
 		deployData.Replicas = 1
@@ -166,7 +171,7 @@ data:
 `))
 
 var deploymentTemplate = template.Must(template.New("deployment").Funcs(template.FuncMap{
-	"nindent": nindent,
+	"env": k8sEnvValue,
 }).Parse(`apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -211,6 +216,13 @@ spec:
         envFrom:
         - secretRef:
             name: {{.Name}}-secrets
+{{- end}}
+{{- if .Env}}
+        env:
+{{- range $name, $value := .Env}}
+        - name: {{$name}}
+          value: {{env $value}}
+{{- end}}
 {{- end}}
         volumeMounts:
         - name: agent-config
