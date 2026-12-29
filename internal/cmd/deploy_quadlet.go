@@ -16,11 +16,19 @@ import (
 
 // validateDeployFlags checks the combination of flags. The secrets are only
 // counted, so that no value gets into an error message.
-func validateDeployFlags(target, output, configRoot string, secrets []string) error {
+func validateDeployFlags(target, output string, opts manifest.QuadletOptions, secrets []string) error {
 	switch target {
 	case "kubernetes", "k8s":
-		if configRoot != "" {
-			return errors.New("--config-root works only with --target quadlet")
+		for _, f := range []struct{ name, value string }{
+			{"--config-root", opts.ConfigRoot},
+			{"--trust-domain", opts.Identity.TrustDomain},
+			{"--svid-audience", opts.Identity.Audience},
+			{"--spire-socket-dir", opts.Identity.SocketDir},
+			{"--spire-parent-id", opts.Identity.ParentID},
+		} {
+			if f.value != "" {
+				return fmt.Errorf("%s works only with --target quadlet", f.name)
+			}
 		}
 	case "quadlet":
 		if output == "" {
@@ -120,12 +128,12 @@ func findManifests(root, skip string) ([]string, error) {
 
 // deployQuadlets writes the Quadlets for all manifests. It writes nothing if
 // one of the manifests has an error.
-func deployQuadlets(manifestPath, outputDir, configRoot string, log io.Writer) error {
+func deployQuadlets(manifestPath, outputDir string, opts manifest.QuadletOptions, log io.Writer) error {
 	sources, err := loadManifests(manifestPath, outputDir)
 	if err != nil {
 		return err
 	}
-	out, err := manifest.GenerateQuadlets(sources, manifest.QuadletOptions{ConfigRoot: configRoot})
+	out, err := manifest.GenerateQuadlets(sources, opts)
 	if err != nil {
 		return err
 	}
@@ -164,6 +172,11 @@ func leftoverUnits(dir string, current map[string]string) ([]string, error) {
 			prompt := name + "/system-prompt.txt"
 			_, known := current[prompt]
 			if _, err := os.Stat(filepath.Join(dir, prompt)); err == nil && !known {
+				units = append(units, name+"/")
+			}
+			rights := name + "/delegations.yaml"
+			_, known = current[rights]
+			if _, err := os.Stat(filepath.Join(dir, rights)); err == nil && !known {
 				units = append(units, name+"/")
 			}
 			continue

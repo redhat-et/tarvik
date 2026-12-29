@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -20,9 +21,10 @@ var (
 
 // isReservedAgentName finds names that would replace another unit: Podman names
 // the service of tarvik.network "tarvik-network", orches runs as "orches", and
-// Podman's own services start with "podman".
+// Podman's own services start with "podman". The folder "identity" holds the
+// files for SPIRE and the token issuer.
 func isReservedAgentName(name string) bool {
-	return name == "tarvik-network" || name == "orches" || name == "podman" || strings.HasPrefix(name, "podman-")
+	return name == "tarvik-network" || name == "identity" || name == "orches" || name == "podman" || strings.HasPrefix(name, "podman-")
 }
 
 // isQuadletImage also rejects the endings that refer to another Quadlet.
@@ -35,6 +37,11 @@ func isQuadletImage(image string) bool {
 func validateQuadlets(sources []ManifestSource, opts QuadletOptions) error {
 	var errs []error
 	if err := validateConfigRoot(opts.ConfigRoot); err != nil {
+		errs = append(errs, err)
+	}
+
+	hasIdentity := slices.ContainsFunc(sources, func(s ManifestSource) bool { return s.Manifest.Spec.Identity != nil })
+	if err := validateIdentityOptions(opts.Identity, hasIdentity); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -65,9 +72,13 @@ func validateConfigRoot(root string) error {
 	if root == "" {
 		return nil
 	}
-	p := strings.TrimPrefix(root, "%h")
+	return validateServerPath("config root", root)
+}
+
+func validateServerPath(what, dir string) error {
+	p := strings.TrimPrefix(dir, "%h")
 	if !quadletPath.MatchString(p) || path.Clean(p) != strings.TrimSuffix(p, "/") {
-		return fmt.Errorf("config root %q must be an absolute path or start with %%h/", root)
+		return fmt.Errorf("%s %q must be an absolute path or start with %%h/", what, dir)
 	}
 	return nil
 }
@@ -127,6 +138,8 @@ func quadletAgentErrors(m *AgentManifest) []error {
 			add("spec.runtime.skillsDir %q must be an absolute path without special characters", dir)
 		} else if dir == "/config" || strings.HasPrefix(dir, "/config/") {
 			add("spec.runtime.skillsDir %q must be outside /config, which holds the agent's configuration", dir)
+		} else if m.Spec.Identity != nil && (dir == "/run" || dir == spireMount || strings.HasPrefix(dir, spireMount+"/")) {
+			add("spec.runtime.skillsDir %q must be outside %s, which holds the SPIRE socket", dir, spireMount)
 		}
 	}
 

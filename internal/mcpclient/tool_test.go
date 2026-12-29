@@ -51,11 +51,11 @@ func TestMCPTool_NameAndDescription(t *testing.T) {
 	})
 
 	tool := &mcpTool{
-		prefix:  "weather",
-		name:    "get_forecast",
-		desc:    "Get weather forecast",
-		schema:  map[string]any{"type": "object"},
-		session: session,
+		prefix: "weather",
+		name:   "get_forecast",
+		desc:   "Get weather forecast",
+		schema: map[string]any{"type": "object"},
+		conn:   &serverConn{session: session},
 	}
 
 	if got := tool.Name(); got != "weather_get_forecast" {
@@ -105,10 +105,10 @@ func TestMCPTool_Execute_TextResult(t *testing.T) {
 		})
 
 	tool := &mcpTool{
-		prefix:  "test",
-		name:    "greet",
-		schema:  map[string]any{"type": "object"},
-		session: session,
+		prefix: "test",
+		name:   "greet",
+		schema: map[string]any{"type": "object"},
+		conn:   &serverConn{session: session},
 	}
 
 	result := tool.Execute(context.Background(), map[string]any{})
@@ -132,10 +132,10 @@ func TestMCPTool_Execute_MultipleTextBlocks(t *testing.T) {
 		})
 
 	tool := &mcpTool{
-		prefix:  "test",
-		name:    "multi",
-		schema:  map[string]any{"type": "object"},
-		session: session,
+		prefix: "test",
+		name:   "multi",
+		schema: map[string]any{"type": "object"},
+		conn:   &serverConn{session: session},
 	}
 
 	result := tool.Execute(context.Background(), map[string]any{})
@@ -154,10 +154,10 @@ func TestMCPTool_Execute_ErrorResult(t *testing.T) {
 		})
 
 	tool := &mcpTool{
-		prefix:  "test",
-		name:    "fail",
-		schema:  map[string]any{"type": "object"},
-		session: session,
+		prefix: "test",
+		name:   "fail",
+		schema: map[string]any{"type": "object"},
+		conn:   &serverConn{session: session},
 	}
 
 	result := tool.Execute(context.Background(), map[string]any{})

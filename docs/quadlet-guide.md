@@ -108,6 +108,58 @@ You can use other tools, for example Ansible with the
 [Podman system role](https://github.com/linux-system-roles/podman). The label `io.tarvik.config-hash` in each unit
 changes with the config files, so a tool that compares only unit files also sees a new prompt.
 
+## Give agents an identity
+
+An agent can prove who it is with a short-lived SPIFFE token from [SPIRE](https://spiffe.io/docs/latest/spire-about/).
+A gateway such as [Praxis](https://github.com/praxis-proxy/praxis) exchanges it at a token issuer. The new token allows
+only what both the user and the agent may do. The agent never sees the user's token or the new one.
+
+> The token issuer for this setup isn't released yet. Tarvik only prepares its side.
+
+You need a Tarvik image newer than 0.23.1. Older versions ignore these settings, call the MCP server without a token and
+don't show a warning.
+
+```yaml
+spec:
+  identity:
+    user: anna
+    capabilities: [finance]
+  mcpServers:
+    - name: ledger
+      transport: streamable_http
+      url: http://praxis:8090/ledger/mcp
+      auth: spiffe
+```
+
+The SPIRE agent on the server must use the `docker` workload attestor with the Podman socket of the user that owns the
+containers. Then tell `tarvik deploy` about your SPIRE setup:
+
+| Flag | Meaning |
+| --- | --- |
+| `--trust-domain` | SPIFFE trust domain. The agent becomes `spiffe://<trust domain>/agent/<name>` |
+| `--svid-audience` | Audience of the token, usually the URL of the token issuer |
+| `--spire-socket-dir` | Folder on the server with the socket `agent.sock` of the SPIRE agent. The user that owns the containers must own it |
+| `--spire-parent-id` | SPIFFE ID of the SPIRE agent, by default `spiffe://<trust domain>/node/server` |
+
+The command writes two more files. They hold no secrets:
+
+- `identity/spire-entries.json`, for `spire-server entry create -data`. SPIRE finds an agent by the label of its container.
+  This only adds entries, and an entry that already exists is reported as an error. Delete the entry of a removed agent
+  yourself.
+- `identity/delegations.yaml`, for the token issuer. A change of `capabilities` changes only this file, so the agent
+  doesn't restart.
+
+Keep in mind:
+
+- For an `http://` server with `auth: spiffe`, the agent never uses a proxy from `HTTP_PROXY`, because the proxy could
+  read the token. Use `http://` only inside the server.
+- To build an image for such an agent, `tarvik build` works as usual, but writes no Kubernetes files.
+- The Linux user that owns the containers can set each label, and so take the identity of each agent. Never give an agent
+  the Podman socket.
+- An agent that runs untrusted code still needs a sandbox: it can read its own token.
+- Give services behind the gateway a fixed address (`IP=` in their unit). Praxis remembers an address for 60 seconds, so
+  calls can hang after a service restarts.
+
 ## Good to know
 
 - **Network:** all agents share the network `tarvik` and can call each other by name. To separate

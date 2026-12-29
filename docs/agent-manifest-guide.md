@@ -93,6 +93,8 @@ spec:
 | `spec.skills` | OCI image volumes mounted at `/config/agent/skills/` |
 | `spec.runtime` | Agent-config.yaml settings (tool allowlist, loop) |
 | `spec.mcpServers` | MCP servers, with the same fields as `tools.mcp` in `agent-config.yaml` |
+| `spec.mcpServers[].auth` | `spiffe` sends the agent's SPIFFE token to this server, only for Quadlets |
+| `spec.identity` | The user of the agent (`user`) and what the agent may do (`capabilities`), only for Quadlets |
 | `spec.env` | Plain environment variables, for example `LLM_BASE_URL` and `LLM_MODEL` |
 | `spec.secrets` | Required environment variables (values never stored) |
 | `spec.secrets[].podmanSecret` | Name of the secret on the server, only for Quadlets |

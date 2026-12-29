@@ -170,7 +170,7 @@ func buildRuntime(ctx context.Context, cfg Config, opts runtimeOptions) (rt *age
 		))
 
 		if len(agentCfg.Tools.MCP) > 0 {
-			mcpMgr, err := mcpclient.NewManager(ctx, agentCfg.Tools.MCP)
+			mcpMgr, err := mcpclient.NewManager(ctx, agentCfg.Tools.MCP, agentCfg.Identity.source())
 			if err != nil {
 				return nil, fmt.Errorf("failed to connect to MCP servers: %w", err)
 			}

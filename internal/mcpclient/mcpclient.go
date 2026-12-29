@@ -6,14 +6,10 @@ import (
 	"log/slog"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/redhat-et/tarvik/internal/svid"
 	"github.com/redhat-et/tarvik/pkg/tools"
 )
-
-type serverConn struct {
-	name    string
-	session *mcp.ClientSession
-	tools   []*mcpTool
-}
 
 // Manager manages connections to MCP servers and exposes their tools.
 type Manager struct {
@@ -24,12 +20,15 @@ type Manager struct {
 type transportEntry struct {
 	name      string
 	transport mcp.Transport
+	// newTransport is nil if an ended session must not be opened again.
+	newTransport func() (mcp.Transport, error)
 }
 
 // NewManager connects to all configured MCP servers, discovers their
 // tools, and returns a Manager. It fails fast if any server is
-// unreachable or has configuration errors.
-func NewManager(ctx context.Context, configs []MCPServerConfig) (*Manager, error) {
+// unreachable or has configuration errors. Servers with auth "spiffe" get the
+// token from id, which may be nil if there are none.
+func NewManager(ctx context.Context, configs []MCPServerConfig, id *svid.Source) (*Manager, error) {
 	seen := make(map[string]bool, len(configs))
 	entries := make([]transportEntry, 0, len(configs))
 
@@ -41,10 +40,15 @@ func NewManager(ctx context.Context, configs []MCPServerConfig) (*Manager, error
 			return nil, fmt.Errorf("MCP server %q: duplicate name", configs[i].Name)
 		}
 		seen[configs[i].Name] = true
-		entries = append(entries, transportEntry{
-			name:      configs[i].Name,
-			transport: configs[i].newTransport(),
-		})
+		transport, err := configs[i].newTransport(id)
+		if err != nil {
+			return nil, err
+		}
+		entry := transportEntry{name: configs[i].Name, transport: transport}
+		if configs[i].Auth != "" {
+			entry.newTransport = func() (mcp.Transport, error) { return configs[i].newTransport(id) }
+		}
+		entries = append(entries, entry)
 	}
 
 	return newManagerFromTransports(ctx, entries)
@@ -55,25 +59,14 @@ func newManagerFromTransports(ctx context.Context, entries []transportEntry) (*M
 	toolNames := make(map[string]string)
 
 	for _, entry := range entries {
-		// MCP protocol implementation version, not the agent version
-		client := mcp.NewClient(&mcp.Implementation{
-			Name:    "tarvik",
-			Version: "v0.1.0",
-		}, nil)
-
-		session, err := client.Connect(ctx, entry.transport, nil)
-		if err != nil {
+		conn := &serverConn{name: entry.name, newTransport: entry.newTransport}
+		if err := conn.connect(ctx, entry.transport); err != nil {
 			_ = mgr.Close()
-			return nil, fmt.Errorf("MCP server %q: failed to connect: %w", entry.name, err)
-		}
-
-		conn := &serverConn{
-			name:    entry.name,
-			session: session,
+			return nil, err
 		}
 		mgr.servers = append(mgr.servers, conn)
 
-		result, err := session.ListTools(ctx, nil)
+		result, err := conn.session.ListTools(ctx, nil)
 		if err != nil {
 			_ = mgr.Close()
 			return nil, fmt.Errorf("MCP server %q: failed to list tools: %w", entry.name, err)
@@ -93,11 +86,11 @@ func newManagerFromTransports(ctx context.Context, entries []transportEntry) (*M
 			}
 
 			conn.tools = append(conn.tools, &mcpTool{
-				prefix:  entry.name,
-				name:    t.Name,
-				desc:    t.Description,
-				schema:  schema,
-				session: session,
+				prefix: entry.name,
+				name:   t.Name,
+				desc:   t.Description,
+				schema: schema,
+				conn:   conn,
 			})
 		}
 
@@ -125,7 +118,7 @@ func (m *Manager) Tools() []tools.Tool {
 func (m *Manager) Close() error {
 	var lastErr error
 	for _, s := range m.servers {
-		if err := s.session.Close(); err != nil {
+		if err := s.close(); err != nil {
 			slog.Warn("error disconnecting from MCP server", "name", s.name, "error", err)
 			lastErr = err
 		} else {

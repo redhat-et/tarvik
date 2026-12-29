@@ -23,7 +23,9 @@ type ManifestSpec struct {
 	// Env has plain environment variables. Their values are in the output.
 	Env     map[string]string `yaml:"env,omitempty"`
 	Secrets []SecretDecl      `yaml:"secrets,omitempty"`
-	Deploy  DeployConfig      `yaml:"deploy,omitempty"`
+	// Identity is needed for MCP servers with auth "spiffe".
+	Identity *Identity    `yaml:"identity,omitempty"`
+	Deploy   DeployConfig `yaml:"deploy,omitempty"`
 }
 
 type BaseImage struct {
@@ -56,6 +58,8 @@ type MCPServer struct {
 	Command   string            `yaml:"command,omitempty"`
 	Args      []string          `yaml:"args,omitempty"`
 	Env       map[string]string `yaml:"env,omitempty"`
+	// Auth is empty or "spiffe", which sends the agent's SPIFFE token.
+	Auth string `yaml:"auth,omitempty"`
 }
 
 type RuntimeConfig struct {
