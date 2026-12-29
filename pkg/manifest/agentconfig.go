@@ -1,49 +1,64 @@
 package manifest
 
 import (
+	"bytes"
 	"fmt"
-	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
-func BuildAgentConfigYAML(m *AgentManifest) string {
-	var b strings.Builder
+// agentConfig is the part of agent-config.yaml that a manifest can set. The
+// key names must match AgentConfig in internal/cmd, which reads the file.
+type agentConfig struct {
+	SkillsDir string           `yaml:"skills_dir,omitempty"`
+	Tools     agentConfigTools `yaml:"tools,omitempty"`
+	Loop      agentConfigLoop  `yaml:"loop,omitempty"`
+}
 
-	if m.Spec.Runtime.SkillsDir != "" {
-		fmt.Fprintf(&b, "skills_dir: %s\n", m.Spec.Runtime.SkillsDir)
+type agentConfigTools struct {
+	Allowed  []string            `yaml:"allowed,omitempty"`
+	Exec     agentConfigExec     `yaml:"exec,omitempty"`
+	WebFetch agentConfigWebFetch `yaml:"web_fetch,omitempty"`
+	MCP      []MCPServer         `yaml:"mcp,omitempty"`
+}
+
+type agentConfigExec struct {
+	Timeout   int `yaml:"timeout,omitempty"`
+	MaxOutput int `yaml:"max_output,omitempty"`
+}
+
+type agentConfigWebFetch struct {
+	AllowedHosts []string `yaml:"allowed_hosts,omitempty"`
+}
+
+type agentConfigLoop struct {
+	MaxIterations int `yaml:"max_iterations,omitempty"`
+}
+
+// BuildAgentConfigYAML returns the agent-config.yaml for a manifest.
+func BuildAgentConfigYAML(m *AgentManifest) (string, error) {
+	r := m.Spec.Runtime
+	cfg := agentConfig{
+		SkillsDir: r.SkillsDir,
+		Tools: agentConfigTools{
+			Allowed:  r.Tools.Allowed,
+			Exec:     agentConfigExec(r.Tools.Exec),
+			WebFetch: agentConfigWebFetch(r.Tools.WebFetch),
+			MCP:      m.Spec.MCPServers,
+		},
+		Loop: agentConfigLoop(r.Loop),
 	}
 
-	b.WriteString("tools:\n")
-	if len(m.Spec.Runtime.Tools.Allowed) > 0 {
-		b.WriteString("  allowed:\n")
-		for _, tool := range m.Spec.Runtime.Tools.Allowed {
-			fmt.Fprintf(&b, "    - %s\n", tool)
-		}
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(cfg); err != nil {
+		return "", fmt.Errorf("encode agent-config.yaml: %w", err)
 	}
-
-	if m.Spec.Runtime.Tools.Exec.Timeout > 0 || m.Spec.Runtime.Tools.Exec.MaxOutput > 0 {
-		b.WriteString("  exec:\n")
-		if m.Spec.Runtime.Tools.Exec.Timeout > 0 {
-			fmt.Fprintf(&b, "    timeout: %d\n", m.Spec.Runtime.Tools.Exec.Timeout)
-		}
-		if m.Spec.Runtime.Tools.Exec.MaxOutput > 0 {
-			fmt.Fprintf(&b, "    max_output: %d\n", m.Spec.Runtime.Tools.Exec.MaxOutput)
-		}
+	if err := enc.Close(); err != nil {
+		return "", fmt.Errorf("encode agent-config.yaml: %w", err)
 	}
-
-	if len(m.Spec.Runtime.Tools.WebFetch.AllowedHosts) > 0 {
-		b.WriteString("  web_fetch:\n")
-		b.WriteString("    allowed_hosts:\n")
-		for _, host := range m.Spec.Runtime.Tools.WebFetch.AllowedHosts {
-			fmt.Fprintf(&b, "      - %s\n", host)
-		}
-	}
-
-	if m.Spec.Runtime.Loop.MaxIterations > 0 {
-		b.WriteString("loop:\n")
-		fmt.Fprintf(&b, "  max_iterations: %d\n", m.Spec.Runtime.Loop.MaxIterations)
-	}
-
-	return b.String()
+	return buf.String(), nil
 }
 
 func HasRuntimeConfig(m *AgentManifest) bool {
@@ -53,5 +68,6 @@ func HasRuntimeConfig(m *AgentManifest) bool {
 		r.Tools.Exec.MaxOutput > 0 ||
 		len(r.Tools.WebFetch.AllowedHosts) > 0 ||
 		r.Loop.MaxIterations > 0 ||
-		r.SkillsDir != ""
+		r.SkillsDir != "" ||
+		len(m.Spec.MCPServers) > 0
 }

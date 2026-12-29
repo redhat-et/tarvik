@@ -3,6 +3,8 @@ package manifest
 import (
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func TestGenerateK8s_ConfigMap(t *testing.T) {
@@ -90,6 +92,69 @@ func TestGenerateK8s_Service(t *testing.T) {
 	}
 	if !strings.Contains(k8s.Service, "port: 8000") {
 		t.Error("missing http port")
+	}
+}
+
+// The root file system is read-only, and Tarvik stops at start if it can't
+// create its workspace.
+func TestGenerateK8s_Workspace(t *testing.T) {
+	k8s, err := GenerateK8s(testManifest(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d struct {
+		Spec struct {
+			Template struct {
+				Spec struct {
+					Containers []struct {
+						VolumeMounts []struct {
+							Name      string
+							MountPath string `yaml:"mountPath"`
+							ReadOnly  bool   `yaml:"readOnly"`
+						} `yaml:"volumeMounts"`
+					}
+					Volumes []map[string]any
+				}
+			}
+		}
+	}
+	if err := yaml.Unmarshal([]byte(k8s.Deployment), &d); err != nil {
+		t.Fatal(err)
+	}
+	mounted, volume := false, false
+	for _, m := range d.Spec.Template.Spec.Containers[0].VolumeMounts {
+		mounted = mounted || m.Name == "workspace" && m.MountPath == "/workspace" && !m.ReadOnly
+	}
+	for _, v := range d.Spec.Template.Spec.Volumes {
+		_, emptyDir := v["emptyDir"]
+		volume = volume || v["name"] == "workspace" && emptyDir
+	}
+	if !mounted || !volume {
+		t.Errorf("mounted = %v, volume = %v, want both", mounted, volume)
+	}
+}
+
+func TestGenerateK8s_MCPServers(t *testing.T) {
+	m := testManifest()
+	m.Spec.MCPServers = []MCPServer{
+		{Name: "ledger", Transport: "streamable_http", URL: "http://ledger-mcp:8000/mcp"}}
+	k8s, err := GenerateK8s(m, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(k8s.ConfigMap, "http://ledger-mcp:8000/mcp") {
+		t.Errorf("MCP server missing:\n%s", k8s.ConfigMap)
+	}
+}
+
+func TestHasRuntimeConfig_MCPServers(t *testing.T) {
+	m := &AgentManifest{}
+	if HasRuntimeConfig(m) {
+		t.Error("empty manifest has a runtime config")
+	}
+	m.Spec.MCPServers = []MCPServer{{Name: "x"}}
+	if !HasRuntimeConfig(m) {
+		t.Error("MCP servers are ignored")
 	}
 }
 

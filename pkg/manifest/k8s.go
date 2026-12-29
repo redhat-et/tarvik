@@ -19,7 +19,10 @@ type K8sOutput struct {
 func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error) {
 	output := &K8sOutput{}
 
-	agentConfigYAML := BuildAgentConfigYAML(m)
+	agentConfigYAML, err := BuildAgentConfigYAML(m)
+	if err != nil {
+		return nil, err
+	}
 
 	// ConfigMap
 	cmData := struct {
@@ -220,6 +223,8 @@ spec:
 {{- end}}
         - name: tmp
           mountPath: /tmp
+        - name: workspace
+          mountPath: /workspace
 {{- if or .Resources.Requests.CPU .Resources.Requests.Memory .Resources.Limits.CPU .Resources.Limits.Memory}}
         resources:
 {{- if or .Resources.Requests.CPU .Resources.Requests.Memory}}
@@ -263,6 +268,8 @@ spec:
           reference: {{.Image}}
 {{- end}}
       - name: tmp
+        emptyDir: {}
+      - name: workspace
         emptyDir: {}
 `))
 

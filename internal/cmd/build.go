@@ -190,7 +190,10 @@ func writeContainerfileOutputs(dir, containerfile string, toolsJSON []byte, m *m
 	}
 
 	if manifest.HasRuntimeConfig(m) {
-		agentConfig := manifest.BuildAgentConfigYAML(m)
+		agentConfig, err := manifest.BuildAgentConfigYAML(m)
+		if err != nil {
+			return err
+		}
 		agentConfigPath := filepath.Join(dir, "agent-config.yaml")
 		if err := os.WriteFile(agentConfigPath, []byte(agentConfig), 0644); err != nil {
 			return fmt.Errorf("write agent-config.yaml: %w", err)
