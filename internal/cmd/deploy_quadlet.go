@@ -37,15 +37,15 @@ func validateDeployFlags(target, output, configRoot string, secrets []string) er
 }
 
 // loadManifests reads one manifest, or all .yaml and .yml files in a folder
-// and its subfolders. It returns the errors of all files together.
-func loadManifests(path string) ([]manifest.ManifestSource, error) {
+// and its subfolders except skip. It returns the errors of all files together.
+func loadManifests(path, skip string) ([]manifest.ManifestSource, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, fmt.Errorf("read manifests: %w", err)
 	}
 	files := []string{path}
 	if info.IsDir() {
-		if files, err = findManifests(path); err != nil {
+		if files, err = findManifests(path, skip); err != nil {
 			return nil, fmt.Errorf("read manifests: %w", err)
 		}
 		if len(files) == 0 {
@@ -66,11 +66,25 @@ func loadManifests(path string) ([]manifest.ManifestSource, error) {
 	return sources, errors.Join(errs...)
 }
 
-// findManifests skips hidden files and folders, such as .git. The result is
-// sorted, because WalkDir goes in lexical order.
-func findManifests(root string) ([]string, error) {
+// findManifests skips hidden files and folders, such as .git, and the output
+// folder. A manifest that is skipped by mistake removes an agent from the
+// server, so a link to a folder, which WalkDir doesn't follow, is an error.
+// The result is sorted, because WalkDir goes in lexical order.
+func findManifests(root, skip string) ([]string, error) {
+	if info, err := os.Lstat(root); err != nil {
+		return nil, err
+	} else if info.Mode()&fs.ModeSymlink != 0 {
+		if root, err = filepath.EvalSymlinks(root); err != nil {
+			return nil, err
+		}
+	}
+	skipInfo, err := os.Stat(skip)
+	if err != nil {
+		skipInfo = nil // the output folder doesn't exist yet
+	}
+
 	var files []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -80,7 +94,23 @@ func findManifests(root string) ([]string, error) {
 			}
 			return nil
 		}
-		if ext := filepath.Ext(path); !d.IsDir() && (ext == ".yaml" || ext == ".yml") {
+		info, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			if skipInfo != nil && os.SameFile(info, skipInfo) {
+				if path == root {
+					return errors.New("--output must not be the folder with the manifests")
+				}
+				return filepath.SkipDir
+			}
+			if path != root && d.Type()&fs.ModeSymlink != 0 {
+				return fmt.Errorf("%s is a link to a folder, use a real folder", path)
+			}
+			return nil
+		}
+		if ext := strings.ToLower(filepath.Ext(path)); ext == ".yaml" || ext == ".yml" {
 			files = append(files, path)
 		}
 		return nil
@@ -91,7 +121,7 @@ func findManifests(root string) ([]string, error) {
 // deployQuadlets writes the Quadlets for all manifests. It writes nothing if
 // one of the manifests has an error.
 func deployQuadlets(manifestPath, outputDir, configRoot string, log io.Writer) error {
-	sources, err := loadManifests(manifestPath)
+	sources, err := loadManifests(manifestPath, outputDir)
 	if err != nil {
 		return err
 	}
@@ -117,10 +147,11 @@ func deployQuadlets(manifestPath, outputDir, configRoot string, log io.Writer) e
 	_, _ = fmt.Fprintf(log, "✓ Quadlets for %d agent(s) written to %s\n", len(sources), outputDir)
 	printList(log, "These secrets must exist on the server (podman secret create):", out.Secrets)
 	printList(log, "Notes:", out.Notes)
-	printList(log, "These units belong to no manifest and were not changed:", leftover)
+	printList(log, "These files belong to no manifest and were not changed:", leftover)
 	return nil
 }
 
+// leftoverUnits finds units and config folders of agents without a manifest.
 func leftoverUnits(dir string, current map[string]string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -128,8 +159,17 @@ func leftoverUnits(dir string, current map[string]string) ([]string, error) {
 	}
 	var units []string
 	for _, e := range entries {
-		if _, ok := current[e.Name()]; !ok && filepath.Ext(e.Name()) == ".container" {
-			units = append(units, e.Name())
+		name := e.Name()
+		if e.IsDir() {
+			prompt := name + "/system-prompt.txt"
+			_, known := current[prompt]
+			if _, err := os.Stat(filepath.Join(dir, prompt)); err == nil && !known {
+				units = append(units, name+"/")
+			}
+			continue
+		}
+		if _, known := current[name]; !known && filepath.Ext(name) == ".container" {
+			units = append(units, name)
 		}
 	}
 	return units, nil

@@ -12,6 +12,8 @@ var (
 	cpuPattern    = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(m)?$`)
 )
 
+const minCPUs = 0.01
+
 var memoryUnits = map[string]float64{
 	"": 1, "k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12,
 	"Ki": 1 << 10, "Mi": 1 << 20, "Gi": 1 << 30, "Ti": 1 << 40,
@@ -51,5 +53,7 @@ func cpuCount(s string) (string, error) {
 	if number <= 0 {
 		return "", fmt.Errorf("CPU value %q must be more than 0", s)
 	}
+	// The kernel doesn't accept less than 1 ms per 100 ms.
+	number = max(number, minCPUs)
 	return strconv.FormatFloat(number, 'f', -1, 64), nil
 }

@@ -19,9 +19,18 @@ var (
 	quadletPath       = regexp.MustCompile(`^/[A-Za-z0-9._/-]+$`)
 )
 
-// reservedAgentNames would replace another unit: Podman names the service of
-// tarvik.network "tarvik-network", and orches runs as "orches".
-var reservedAgentNames = map[string]bool{"tarvik-network": true, "orches": true}
+// isReservedAgentName finds names that would replace another unit: Podman names
+// the service of tarvik.network "tarvik-network", orches runs as "orches", and
+// Podman's own services start with "podman".
+func isReservedAgentName(name string) bool {
+	return name == "tarvik-network" || name == "orches" || name == "podman" || strings.HasPrefix(name, "podman-")
+}
+
+// isQuadletImage also rejects the endings that refer to another Quadlet.
+func isQuadletImage(image string) bool {
+	return quadletImage.MatchString(image) &&
+		!strings.HasSuffix(image, ".image") && !strings.HasSuffix(image, ".build")
+}
 
 // validateQuadlets checks all manifests and returns all errors together.
 func validateQuadlets(sources []ManifestSource, opts QuadletOptions) error {
@@ -72,15 +81,15 @@ func quadletAgentErrors(m *AgentManifest) []error {
 	if !quadletName.MatchString(name) {
 		add("metadata.name %q must have only a-z, 0-9 and -, and up to 63 characters", name)
 	}
-	if reservedAgentNames[name] {
+	if isReservedAgentName(name) {
 		add("metadata.name %q is reserved", name)
 	}
 
 	d := m.Spec.Deploy
-	if !quadletImage.MatchString(m.Spec.Base.Image) {
+	if !isQuadletImage(m.Spec.Base.Image) {
 		add("spec.base.image %q is not a valid image name", m.Spec.Base.Image)
 	}
-	if d.Image != "" && !quadletImage.MatchString(d.Image) {
+	if d.Image != "" && !isQuadletImage(d.Image) {
 		add("spec.deploy.image %q is not a valid image name", d.Image)
 	}
 	if d.Replicas < 0 || d.Replicas > 1 {
@@ -109,7 +118,7 @@ func quadletAgentErrors(m *AgentManifest) []error {
 			add("duplicate skill %q", s.Name)
 		}
 		skills[s.Name] = true
-		if !quadletImage.MatchString(s.Image) {
+		if !isQuadletImage(s.Image) {
 			add("skill %q: %q is not a valid image name", s.Name, s.Image)
 		}
 	}
@@ -117,8 +126,8 @@ func quadletAgentErrors(m *AgentManifest) []error {
 	if dir := m.Spec.Runtime.SkillsDir; dir != "" {
 		if !quadletPath.MatchString(dir) || path.Clean(dir) != dir {
 			add("spec.runtime.skillsDir %q must be an absolute path without special characters", dir)
-		} else if dir == "/config/agent" || strings.HasPrefix(dir, "/config/agent/") {
-			add("spec.runtime.skillsDir %q must be outside /config/agent, which is read-only", dir)
+		} else if dir == "/config" || strings.HasPrefix(dir, "/config/") {
+			add("spec.runtime.skillsDir %q must be outside /config, which holds the agent's configuration", dir)
 		}
 	}
 

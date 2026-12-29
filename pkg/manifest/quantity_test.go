@@ -19,7 +19,7 @@ func TestMemoryBytes(t *testing.T) {
 }
 
 func TestCPUCount(t *testing.T) {
-	valid := map[string]string{"500m": "0.5", "1": "1", "0.25": "0.25", "1500m": "1.5"}
+	valid := map[string]string{"500m": "0.5", "1": "1", "0.25": "0.25", "1500m": "1.5", "1m": "0.01"}
 	for in, want := range valid {
 		if got, err := cpuCount(in); err != nil || got != want {
 			t.Errorf("cpuCount(%q) = %q, %v, want %q", in, got, err, want)

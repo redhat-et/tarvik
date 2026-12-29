@@ -26,10 +26,16 @@ func Parse(data []byte) (*AgentManifest, error) {
 	if err := dec.Decode(&m); err != nil {
 		return nil, fmt.Errorf("parse manifest: %w", err)
 	}
-	// The decoder stops after one document, so a second one would be lost.
-	var extra any
-	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) && (err != nil || extra != nil) {
-		return nil, fmt.Errorf("parse manifest: more than one manifest in one file")
+	// The decoder stops after one document, so other ones would be lost.
+	for {
+		var extra any
+		err := dec.Decode(&extra)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil || extra != nil {
+			return nil, fmt.Errorf("parse manifest: more than one manifest in one file")
+		}
 	}
 	if err := Validate(m); err != nil {
 		return nil, err
@@ -68,10 +74,10 @@ func validateMCPServers(servers []MCPServer) error {
 			if s.URL == "" {
 				return fmt.Errorf("MCP server %q: url is required for streamable_http", s.Name)
 			}
-			// The parse error contains the URL, which may hold a password.
+			// Don't show the URL or the parse error: they may hold a password.
 			u, err := url.Parse(s.URL)
-			if err != nil {
-				return fmt.Errorf("MCP server %q: invalid url", s.Name)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				return fmt.Errorf("MCP server %q: url must be an absolute http or https URL", s.Name)
 			}
 			if u.User != nil {
 				return fmt.Errorf("MCP server %q: url must not contain credentials", s.Name)

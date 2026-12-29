@@ -8,6 +8,7 @@ import (
 	"maps"
 	"path"
 	"slices"
+	"strings"
 	"text/template"
 )
 
@@ -60,7 +61,7 @@ func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOu
 		return nil, err
 	}
 	out := &QuadletOutput{Files: map[string]string{"tarvik.network": quadletNetwork}}
-	secrets, notes := map[string]bool{}, map[string]bool{}
+	secrets, notes := map[string]bool{}, quadletNotes{}
 
 	for _, src := range sources {
 		if err := addQuadletAgent(out.Files, secrets, notes, src.Manifest, opts); err != nil {
@@ -68,11 +69,11 @@ func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOu
 		}
 	}
 	out.Secrets = slices.Sorted(maps.Keys(secrets))
-	out.Notes = slices.Sorted(maps.Keys(notes))
+	out.Notes = notes.list()
 	return out, nil
 }
 
-func addQuadletAgent(files map[string]string, secrets, notes map[string]bool,
+func addQuadletAgent(files map[string]string, secrets map[string]bool, notes quadletNotes,
 	src *AgentManifest, opts QuadletOptions) error {
 	m := *src // a copy: SkillsDir below must not change the caller's manifest
 	if m.Spec.Runtime.SkillsDir == "" && len(m.Spec.Skills) > 0 {
@@ -117,7 +118,7 @@ func addQuadletAgent(files map[string]string, secrets, notes map[string]bool,
 		if secret == "" {
 			if !s.Required {
 				// Podman doesn't start a container if a secret is missing.
-				notes[fmt.Sprintf("optional secret %s is not used: set podmanSecret to use it", s.Name)] = true
+				notes.add(name, "optional secret %s is not used: set podmanSecret to use it", s.Name)
 				continue
 			}
 			secret = s.Name
@@ -127,15 +128,24 @@ func addQuadletAgent(files map[string]string, secrets, notes map[string]bool,
 	}
 
 	if m.Spec.Deploy.Resources.Requests != (ResourceValues{}) {
-		notes["resources.requests has no equivalent in Podman and is ignored"] = true
+		notes.add(name, "resources.requests has no equivalent in Podman and is ignored")
 	}
 	if m.Spec.Deploy.ServiceAccount != "" {
-		notes["serviceAccount has no equivalent in Podman and is ignored"] = true
+		notes.add(name, "serviceAccount has no equivalent in Podman and is ignored")
+	}
+	if len(m.Spec.Tools) > 0 && m.Spec.Deploy.Image == "" {
+		notes.add(name, "spec.tools is ignored without spec.deploy.image, the image built with these tools")
 	}
 	for _, s := range m.Spec.MCPServers {
+		const text = "the %s of MCP server %q is written to the output: don't put secrets there"
 		if len(s.Env) > 0 {
-			notes[fmt.Sprintf("the env values of MCP server %q are written to the output: "+
-				"don't put secrets there", s.Name)] = true
+			notes.add(name, text, "env", s.Name)
+		}
+		if len(s.Args) > 0 {
+			notes.add(name, text, "args list", s.Name)
+		}
+		if strings.Contains(s.URL, "?") {
+			notes.add(name, text, "url query", s.Name)
 		}
 	}
 
@@ -147,6 +157,30 @@ func addQuadletAgent(files map[string]string, secrets, notes map[string]bool,
 	files[name+"/system-prompt.txt"] = m.Spec.Prompt.Text
 	files[name+"/agent-config.yaml"] = config
 	return nil
+}
+
+// quadletNotes maps a message to the agents that it is about.
+type quadletNotes map[string][]string
+
+func (n quadletNotes) add(agent, format string, args ...any) {
+	text := fmt.Sprintf(format, args...)
+	n[text] = append(n[text], agent)
+}
+
+// list names at most three agents per message, because there may be hundreds.
+func (n quadletNotes) list() []string {
+	const show = 3
+	var list []string
+	for _, text := range slices.Sorted(maps.Keys(n)) {
+		agents := slices.Sorted(slices.Values(n[text]))
+		more := ""
+		if len(agents) > show {
+			more = fmt.Sprintf(" and %d more", len(agents)-show)
+			agents = agents[:show]
+		}
+		list = append(list, fmt.Sprintf("%s (%s%s)", text, strings.Join(agents, ", "), more))
+	}
+	return list
 }
 
 // configHash changes when a config file changes. GitOps tools compare only
@@ -202,6 +236,7 @@ NoNewPrivileges=true
 DropCapability=all
 HealthCmd=curl -sf http://127.0.0.1:8100/health
 HealthInterval=30s
+HealthOnFailure=kill
 
 [Service]
 {{- range .Skills}}

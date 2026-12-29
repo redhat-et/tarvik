@@ -32,6 +32,7 @@ NoNewPrivileges=true
 DropCapability=all
 HealthCmd=curl -sf http://127.0.0.1:8100/health
 HealthInterval=30s
+HealthOnFailure=kill
 
 [Service]
 ExecStartPre=/usr/bin/podman pull --quiet --policy=missing quay.io/skillimage/business/document-summarizer:1.2.0
@@ -242,6 +243,11 @@ func TestGenerateQuadlets_Notes(t *testing.T) {
 			t.Errorf("no note about %s: %q", want, out.Notes)
 		}
 	}
+	for _, note := range out.Notes {
+		if !strings.HasSuffix(note, " (a, b)") {
+			t.Errorf("note doesn't name the agents: %q", note)
+		}
+	}
 	if strings.Contains(all, "do-not-show-me") {
 		t.Error("a note shows the value")
 	}
@@ -252,5 +258,48 @@ func TestGenerateQuadlets_DoesNotChangeInput(t *testing.T) {
 	generate(t, s)
 	if !reflect.DeepEqual(s, same) {
 		t.Errorf("manifest changed: %+v", s.Manifest.Spec)
+	}
+}
+
+func TestGenerateQuadlets_NotesAboutPossibleSecrets(t *testing.T) {
+	out := generate(t, source(t, "a", func(m *AgentManifest) {
+		m.Spec.MCPServers = []MCPServer{
+			{Name: "query", Transport: "streamable_http", URL: "http://h/mcp?api_key=do-not-show-me"},
+			{Name: "args", Transport: "stdio", Command: "x", Args: []string{"--token=do-not-show-me"}},
+			{Name: "plain", Transport: "streamable_http", URL: "http://h/mcp"},
+		}
+	}))
+	all := strings.Join(out.Notes, "\n")
+	if len(out.Notes) != 2 || !strings.Contains(all, `"query"`) || !strings.Contains(all, `"args"`) {
+		t.Errorf("notes = %q, want one for query and one for args", out.Notes)
+	}
+	if strings.Contains(all, "do-not-show-me") {
+		t.Error("a note shows the value")
+	}
+}
+
+func TestGenerateQuadlets_NoteAboutTools(t *testing.T) {
+	tools := func(image string) []string {
+		return generate(t, source(t, "a", func(m *AgentManifest) {
+			m.Spec.Tools = []string{"git"}
+			m.Spec.Deploy.Image = image
+		})).Notes
+	}
+	if notes := tools(""); len(notes) != 1 || !strings.Contains(notes[0], "spec.tools") {
+		t.Errorf("notes = %q, want one about spec.tools", notes)
+	}
+	if notes := tools("quay.io/example/hr:1.0"); len(notes) != 0 {
+		t.Errorf("notes = %q, want none with a built image", notes)
+	}
+}
+
+func TestGenerateQuadlets_NoteWithManyAgents(t *testing.T) {
+	var sources []ManifestSource
+	for _, name := range []string{"a", "b", "c", "d", "e"} {
+		sources = append(sources, source(t, name, func(m *AgentManifest) { m.Spec.Deploy.ServiceAccount = "sa" }))
+	}
+	out := generate(t, sources...)
+	if len(out.Notes) != 1 || !strings.HasSuffix(out.Notes[0], " (a, b, c and 2 more)") {
+		t.Errorf("notes = %q", out.Notes)
 	}
 }

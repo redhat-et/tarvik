@@ -127,7 +127,12 @@ func TestParse_Rejects(t *testing.T) {
 		{"credentials in url", mcp(`{name: ledger, transport: streamable_http, url: "http://user:pass@host/mcp"}`),
 			"must not contain credentials"},
 		{"credentials in broken url", mcp(`{name: ledger, transport: streamable_http, url: "http://user:pass@host:x/mcp"}`),
-			"invalid url"},
+			"must be an absolute http or https URL"},
+		{"credentials without scheme", mcp(`{name: ledger, transport: streamable_http, url: "user:pass@h/mcp"}`),
+			"must be an absolute http or https URL"},
+		{"relative url", mcp(`{name: ledger, transport: streamable_http, url: "/mcp"}`),
+			"must be an absolute http or https URL"},
+		{"manifest after empty document", minimal + "---\n# comment\n---\n" + minimal, "more than one manifest"},
 		{"second document", minimal + "---\n" + minimal, "more than one manifest"},
 	}
 	for _, tt := range tests {

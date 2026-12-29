@@ -30,18 +30,22 @@ spec:
     - {name: ledger, transport: streamable_http, url: "http://ledger-mcp:8000/mcp"}
   secrets:
     - {name: LLM_API_KEY, required: true, podmanSecret: finance-llm-key}
+    - {name: LLM_BASE_URL, required: true, podmanSecret: llm-base-url}
+    - {name: LLM_MODEL, required: true, podmanSecret: llm-model}
   deploy: {hostPort: 9001, resources: {limits: {cpu: 500m, memory: 128Mi}}}
 ```
 
 - **Name:** only `a-z`, `0-9` and `-`. It becomes the name of the unit, the container and the host in the network.
 - **Images:** use a version tag or a digest. Podman doesn't download an image again if one with the same name is
   present, so a new `latest` isn't used.
+- **Model:** set `LLM_BASE_URL` and `LLM_MODEL` if you use your own model. Without them, Tarvik sends the key and the
+  prompts to a public provider. The manifest has no field for plain variables, so declare them as secrets.
 - **`podmanSecret`:** the name of the secret on the server. Agents can share one, for example per department. Without
   it, the name is the same as the variable.
 - **`hostPort`:** publishes the agent on `127.0.0.1` of the server. Without it, only other containers in the network
   can reach the agent.
-- **MCP `env`:** don't put keys there, because the values are written to the output. A `stdio` server gets the agent's
-  own environment, and so its secrets.
+- **MCP servers:** don't put keys into `url`, `args` or `env`, because these values are written to the output. A `stdio`
+  server gets the agent's own environment, and so its secrets.
 
 ## Generate the Quadlets
 
@@ -50,8 +54,8 @@ tarvik deploy --target quadlet --manifest manifests/ --output quadlets/
 ```
 
 The command checks all manifests first and writes nothing if one has an error. It then lists the secrets that must
-exist on the server. The output has no secret values, and the same manifests always give the same files, so commit
-`quadlets/` to Git. Reviewers then see exactly what will change on the server.
+exist on the server. Tarvik never writes the values of these secrets, and the same manifests always give the same
+files, so commit `quadlets/` to Git. Reviewers then see exactly what will change on the server.
 
 If you removed a manifest, delete the agent's unit and folder in `quadlets/` too, or generate into an empty folder. The
 command lists old units but doesn't delete them.
@@ -63,6 +67,8 @@ Run these commands as the user that will own the agents:
 ```bash
 loginctl enable-linger "$USER"     # keep the agents running without a login
 printf '%s' "$LLM_API_KEY" | podman secret create finance-llm-key -
+printf '%s' "$LLM_BASE_URL" | podman secret create llm-base-url -
+printf '%s' "$LLM_MODEL" | podman secret create llm-model -
 ```
 
 ## Deploy without a GitOps tool
@@ -73,8 +79,11 @@ Copy the files and start the agents:
 mkdir -p ~/.config/containers/systemd
 cp -r quadlets/. ~/.config/containers/systemd/
 systemctl --user daemon-reload
-systemctl --user start finance-anna
+systemctl --user restart finance-anna
 ```
+
+Repeat this after a change. To remove an agent, stop its service and delete its unit and folder. The container runs as
+another user, so the config folders and files must be readable for everyone (`chmod -R a+rX`).
 
 ## Deploy from Git with orches
 
@@ -112,6 +121,7 @@ changes with the config files, so a tool that compares only unit files also sees
 | Symptom | Check |
 | --- | --- |
 | The unit doesn't exist | `/usr/libexec/podman/quadlet -user -dryrun` shows errors in the files |
+| The agent restarts every few minutes | `podman events --filter container=<name>`. systemd restarts an agent that fails three health checks |
 | The state stays `activating` | `journalctl --user -u <name>`. Often an MCP server or a secret is missing. systemd tries again every 10 seconds |
 | Answers start with a mock text | The agent has no `LLM_API_KEY` |
 | A new skill version isn't used | Use a new image tag in the manifest |

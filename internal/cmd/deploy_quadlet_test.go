@@ -73,7 +73,7 @@ func TestLoadManifests(t *testing.T) {
 	writeFiles(t, dir, map[string]string{
 		"b.yaml": anna(t), "finance/anna.yml": anna(t), "README.md": "text", ".git/x.yaml": "broken: [",
 	})
-	sources, err := loadManifests(dir)
+	sources, err := loadManifests(dir, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,18 +86,18 @@ func TestLoadManifests(t *testing.T) {
 		t.Errorf("paths = %v, want %v", paths, want)
 	}
 
-	if sources, err = loadManifests(annaManifest); err != nil || len(sources) != 1 {
+	if sources, err = loadManifests(annaManifest, ""); err != nil || len(sources) != 1 {
 		t.Errorf("one file: %d manifests, error %v", len(sources), err)
 	}
-	if _, err = loadManifests(t.TempDir()); err == nil || !strings.Contains(err.Error(), "no manifests") {
+	if _, err = loadManifests(t.TempDir(), ""); err == nil || !strings.Contains(err.Error(), "no manifests") {
 		t.Errorf("empty folder: error = %v", err)
 	}
-	if _, err = loadManifests(filepath.Join(dir, "missing")); err == nil {
+	if _, err = loadManifests(filepath.Join(dir, "missing"), ""); err == nil {
 		t.Error("missing path: no error")
 	}
 
 	writeFiles(t, dir, map[string]string{"x.yaml": "broken: [", "y.yaml": "kind: other\n"})
-	_, err = loadManifests(dir)
+	_, err = loadManifests(dir, "")
 	if err == nil || !strings.Contains(err.Error(), "x.yaml") || !strings.Contains(err.Error(), "y.yaml") {
 		t.Errorf("two broken files: error = %v", err)
 	}
@@ -160,7 +160,8 @@ func TestDeployQuadlets_NothingOnError(t *testing.T) {
 
 func TestDeployQuadlets_Leftover(t *testing.T) {
 	out := t.TempDir()
-	writeFiles(t, out, map[string]string{"hr-bob.container": "old", "README.md": "text"})
+	writeFiles(t, out, map[string]string{"hr-bob.container": "old", "README.md": "text",
+		"hr-eve/system-prompt.txt": "old", "docs/x.md": "text"})
 	var log bytes.Buffer
 	if err := deployQuadlets(annaManifest, out, "", &log); err != nil {
 		t.Fatal(err)
@@ -168,11 +169,15 @@ func TestDeployQuadlets_Leftover(t *testing.T) {
 	if content, _ := os.ReadFile(filepath.Join(out, "hr-bob.container")); string(content) != "old" {
 		t.Error("the leftover unit was changed")
 	}
-	if !strings.Contains(log.String(), "hr-bob.container") {
-		t.Errorf("log doesn't name the leftover unit: %s", log.String())
+	for _, want := range []string{"hr-bob.container", "hr-eve/"} {
+		if !strings.Contains(log.String(), want) {
+			t.Errorf("log doesn't name %s: %s", want, log.String())
+		}
 	}
-	if strings.Contains(log.String(), "finance-anna.container") {
-		t.Errorf("log names a current unit: %s", log.String())
+	for _, name := range []string{"finance-anna", "README.md", "docs"} {
+		if strings.Contains(log.String(), name) {
+			t.Errorf("log names %s: %s", name, log.String())
+		}
 	}
 }
 
@@ -180,5 +185,45 @@ func TestDeployKubernetes_Folder(t *testing.T) {
 	err := deployKubernetes(t.TempDir(), "", nil)
 	if err == nil || !strings.Contains(err.Error(), "must be a file") {
 		t.Errorf("error = %v", err)
+	}
+}
+
+func TestLoadManifests_NothingIsSkippedSilently(t *testing.T) {
+	real, dir := t.TempDir(), t.TempDir()
+	writeFiles(t, real, map[string]string{"anna.yaml": anna(t)})
+	writeFiles(t, dir, map[string]string{"a.YAML": anna(t)})
+
+	sources, err := loadManifests(dir, "")
+	if err != nil || len(sources) != 1 {
+		t.Errorf("upper case extension: %d manifests, error %v", len(sources), err)
+	}
+
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	if sources, err = loadManifests(link, ""); err != nil || len(sources) != 1 {
+		t.Errorf("link to a folder: %d manifests, error %v", len(sources), err)
+	}
+
+	if err := os.Symlink(real, filepath.Join(dir, "finance")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = loadManifests(dir, ""); err == nil || !strings.Contains(err.Error(), "finance") {
+		t.Errorf("link in the folder: error = %v", err)
+	}
+}
+
+func TestDeployQuadlets_OutputInManifestFolder(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{"anna.yaml": anna(t)})
+	for range 2 {
+		if err := deployQuadlets(dir, filepath.Join(dir, "quadlets"), "", &bytes.Buffer{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err := deployQuadlets(dir, dir, "", &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "--output") {
+		t.Errorf("same folder: error = %v", err)
 	}
 }
