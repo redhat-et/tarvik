@@ -104,6 +104,8 @@ func TestIdentity_BadOptions(t *testing.T) {
 		{"URL as trust domain", func(o *IdentityOptions) { o.TrustDomain = "spiffe://a" }},
 		{"space in the audience", func(o *IdentityOptions) { o.Audience = "a b" }},
 		{"relative socket folder", func(o *IdentityOptions) { o.SocketDir = "sock" }},
+		{"whole server as socket folder", func(o *IdentityOptions) { o.SocketDir = "//" }},
+		{"home as socket folder", func(o *IdentityOptions) { o.SocketDir = "%h/" }},
 		{"option in the socket folder", func(o *IdentityOptions) { o.SocketDir = "/sock:rw" }},
 		{"parent of another trust domain", func(o *IdentityOptions) { o.ParentID = "spiffe://other.example/node" }},
 		{"parent without a path", func(o *IdentityOptions) { o.ParentID = "spiffe://lean.example/" }},
@@ -173,5 +175,16 @@ func TestIdentity_NoteWithoutUse(t *testing.T) {
 	}))
 	if !strings.Contains(strings.Join(out.Notes, "\n"), "auth: spiffe") {
 		t.Errorf("notes = %q, want one that no server uses the identity", out.Notes)
+	}
+}
+
+func TestIdentity_SkillsNotInSocketFolder(t *testing.T) {
+	for _, dir := range []string{"/run", "/run/spire", "/run/spire/skills"} {
+		src := source(t, "finance-anna", withIdentity("finance"))
+		src.Manifest.Spec.Runtime.SkillsDir = dir
+		_, err := GenerateQuadlets([]ManifestSource{src}, testIdentity)
+		if err == nil || !strings.Contains(err.Error(), "skillsDir") {
+			t.Errorf("%s: error = %v, want one about skillsDir", dir, err)
+		}
 	}
 }

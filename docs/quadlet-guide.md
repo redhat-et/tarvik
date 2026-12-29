@@ -116,6 +116,9 @@ only what both the user and the agent may do. The agent never sees the user's to
 
 > The token issuer for this setup isn't released yet. Tarvik only prepares its side.
 
+You need a Tarvik image newer than 0.23.1. Older versions ignore these settings, call the MCP server without a token and
+don't show a warning.
+
 ```yaml
 spec:
   identity:
@@ -128,24 +131,29 @@ spec:
       auth: spiffe
 ```
 
-Tell `tarvik deploy` about your SPIRE setup:
+The SPIRE agent on the server must use the `docker` workload attestor with the Podman socket of the user that owns the
+containers. Then tell `tarvik deploy` about your SPIRE setup:
 
 | Flag | Meaning |
 | --- | --- |
 | `--trust-domain` | SPIFFE trust domain. The agent becomes `spiffe://<trust domain>/agent/<name>` |
 | `--svid-audience` | Audience of the token, usually the URL of the token issuer |
-| `--spire-socket-dir` | Folder on the server with the socket `agent.sock` of the SPIRE agent |
+| `--spire-socket-dir` | Folder on the server with the socket `agent.sock` of the SPIRE agent. The user that owns the containers must own it |
 | `--spire-parent-id` | SPIFFE ID of the SPIRE agent, by default `spiffe://<trust domain>/node/server` |
 
 The command writes two more files. They hold no secrets:
 
 - `identity/spire-entries.json`, for `spire-server entry create -data`. SPIRE finds an agent by the label of its container.
-  The command only adds entries, so delete the entry of a removed agent yourself.
+  This only adds entries, and an entry that already exists is reported as an error. Delete the entry of a removed agent
+  yourself.
 - `identity/delegations.yaml`, for the token issuer. A change of `capabilities` changes only this file, so the agent
   doesn't restart.
 
 Keep in mind:
 
+- For an `http://` server with `auth: spiffe`, the agent never uses a proxy from `HTTP_PROXY`, because the proxy could
+  read the token. Use `http://` only inside the server.
+- To build an image for such an agent, `tarvik build` works as usual, but writes no Kubernetes files.
 - The Linux user that owns the containers can set each label, and so take the identity of each agent. Never give an agent
   the Podman socket.
 - An agent that runs untrusted code still needs a sandbox: it can read its own token.

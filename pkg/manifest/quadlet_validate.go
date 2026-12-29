@@ -138,6 +138,8 @@ func quadletAgentErrors(m *AgentManifest) []error {
 			add("spec.runtime.skillsDir %q must be an absolute path without special characters", dir)
 		} else if dir == "/config" || strings.HasPrefix(dir, "/config/") {
 			add("spec.runtime.skillsDir %q must be outside /config, which holds the agent's configuration", dir)
+		} else if m.Spec.Identity != nil && (dir == "/run" || dir == spireMount || strings.HasPrefix(dir, spireMount+"/")) {
+			add("spec.runtime.skillsDir %q must be outside %s, which holds the SPIRE socket", dir, spireMount)
 		}
 	}
 

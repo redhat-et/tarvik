@@ -121,7 +121,12 @@ func runBuild(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if onlyMode == "k8s" || onlyMode == "" {
+	withK8s := onlyMode == "k8s" || onlyMode == ""
+	if onlyMode == "" && m.Spec.Identity != nil {
+		withK8s = false
+		fmt.Fprintln(os.Stderr, "No Kubernetes files: spec.identity works only with tarvik deploy --target quadlet")
+	}
+	if withK8s {
 		k8sOutput, err := manifest.GenerateK8s(m, nil)
 		if err != nil {
 			return fmt.Errorf("generate k8s manifests: %w", err)

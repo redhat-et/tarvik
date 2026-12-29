@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -113,7 +114,12 @@ func validateIdentityOptions(o IdentityOptions, needed bool) error {
 	}
 	check("--trust-domain", o.TrustDomain, match("--trust-domain", o.TrustDomain, trustDomain))
 	check("--svid-audience", o.Audience, match("--svid-audience", o.Audience, tokenAudience))
-	check("--spire-socket-dir", o.SocketDir, validateServerPath("--spire-socket-dir", o.SocketDir))
+	socketDir := validateServerPath("--spire-socket-dir", o.SocketDir)
+	if path.Clean(o.SocketDir) == "/" {
+		// Podman would change the SELinux label of the whole server.
+		socketDir = errors.New("--spire-socket-dir must not be /")
+	}
+	check("--spire-socket-dir", o.SocketDir, socketDir)
 	if o.ParentID != "" {
 		path, ok := strings.CutPrefix(o.ParentID, "spiffe://"+o.TrustDomain)
 		if !ok || !spiffePath.MatchString(path) {
