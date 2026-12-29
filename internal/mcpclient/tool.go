@@ -10,11 +10,11 @@ import (
 )
 
 type mcpTool struct {
-	prefix  string
-	name    string
-	desc    string
-	schema  map[string]any
-	session *mcp.ClientSession
+	prefix string
+	name   string
+	desc   string
+	schema map[string]any
+	conn   *serverConn
 }
 
 func (t *mcpTool) Name() string {
@@ -32,7 +32,7 @@ func (t *mcpTool) Parameters() map[string]any {
 func (t *mcpTool) Execute(ctx context.Context, args map[string]any) *tools.ToolResult {
 	slog.Debug("calling MCP tool", "server", t.prefix, "tool", t.name)
 
-	result, err := t.session.CallTool(ctx, &mcp.CallToolParams{
+	result, err := t.conn.callTool(ctx, &mcp.CallToolParams{
 		Name:      t.name,
 		Arguments: args,
 	})

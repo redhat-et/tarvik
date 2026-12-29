@@ -52,6 +52,13 @@ type httpServer struct {
 	url    string
 	mu     sync.Mutex
 	tokens []string
+	status int // refuses each request with this status, if set
+}
+
+func (s *httpServer) refuse(status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.status = status
 }
 
 func newHTTPServer(t *testing.T, tool string) *httpServer {
@@ -62,7 +69,12 @@ func newHTTPServer(t *testing.T, tool string) *httpServer {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		s.tokens = append(s.tokens, r.Header.Get(svid.Header))
+		status := s.status
 		s.mu.Unlock()
+		if status != 0 {
+			http.Error(w, http.StatusText(status), status)
+			return
+		}
 		h.ServeHTTP(w, r)
 	}))
 	t.Cleanup(srv.Close)
@@ -101,5 +113,41 @@ func TestNewManager_TokenOnlyForMarkedServer(t *testing.T) {
 			}
 		}
 		tt.server.mu.Unlock()
+	}
+}
+
+// The MCP library ends the session after a 401 or 403. With an identity, both
+// are normal: a right can be removed and given back.
+func TestManager_WorksAgainAfterRefusal(t *testing.T) {
+	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			srv := newHTTPServer(t, "read")
+			mgr, err := NewManager(t.Context(), []MCPServerConfig{
+				{Name: "ledger", Transport: "streamable_http", URL: srv.url, Auth: "spiffe"},
+			}, testIdentity())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = mgr.Close() }()
+			tool := mgr.Tools()[0]
+
+			srv.refuse(status)
+			for i := range 2 {
+				res := tool.Execute(t.Context(), map[string]any{})
+				if !res.Error || !strings.Contains(res.Output, http.StatusText(status)) {
+					t.Errorf("call %d = %+v, want the reason %q", i, res, http.StatusText(status))
+				}
+			}
+
+			srv.refuse(0)
+			// The session must outlive the call that opened it.
+			for i := range 2 {
+				ctx, cancel := context.WithCancel(t.Context())
+				if res := tool.Execute(ctx, map[string]any{}); res.Error {
+					t.Errorf("call %d after the refusal: %s", i, res.Output)
+				}
+				cancel()
+			}
+		})
 	}
 }
