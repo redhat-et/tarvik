@@ -22,6 +22,7 @@ var forbiddenDialers = map[string]bool{
 // reason: a wrapper anywhere else bypasses internal/egress.
 var roundTripperAllowlist = map[string]string{
 	"internal/a2acall/a2acall.go": "captures non-2xx peer responses while wrapping the injected egress transport",
+	"internal/svid/transport.go":  "adds the agent's SPIFFE token to requests while wrapping an egress transport",
 }
 
 // TestNoRawTransportsOrDialers keeps every outbound client on the stock

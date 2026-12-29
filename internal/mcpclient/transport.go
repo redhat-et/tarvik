@@ -59,7 +59,7 @@ func (c *MCPServerConfig) newTransport(id *svid.Source) (mcp.Transport, error) {
 				return nil, fmt.Errorf("MCP server %q: auth spiffe needs identity.audience in agent-config.yaml", c.Name)
 			}
 			var err error
-			if client, err = id.Client(client, c.URL); err != nil {
+			if client, err = id.Client(c.URL); err != nil {
 				return nil, fmt.Errorf("MCP server %q: %w", c.Name, err)
 			}
 		}

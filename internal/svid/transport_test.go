@@ -21,7 +21,7 @@ func recorder(t *testing.T, tokens *[]string) *httptest.Server {
 
 func client(t *testing.T, s *Source, url string) *http.Client {
 	t.Helper()
-	c, err := s.Client(&http.Client{}, url)
+	c, err := s.Client(url)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,13 +102,5 @@ func TestClient_ErrorWithoutToken(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("the server got %d requests without a token", len(got))
-	}
-}
-
-func TestClient_KeepsBaseClient(t *testing.T) {
-	base := &http.Client{Timeout: time.Second}
-	c := client(t, NewSource("aud", (&fakeSpire{}).fetch), "http://mcp.example")
-	if c == base || base.Transport != nil || base.CheckRedirect != nil {
-		t.Error("the base client was changed")
 	}
 }

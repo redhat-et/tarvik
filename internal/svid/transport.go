@@ -5,29 +5,27 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+
+	"github.com/redhat-et/tarvik/internal/egress"
 )
 
 // Header carries the token. Praxis reads the workload identity from it.
 const Header = "X-Workload-Token"
 
-// Client returns a copy of base that sends the token with each request to the
-// scheme and host of serverURL. It refuses other hosts and redirects, so the
-// token can't leave for another server.
-func (s *Source) Client(base *http.Client, serverURL string) (*http.Client, error) {
+// Client returns an egress client that sends the token with each request to
+// the scheme and host of serverURL. It refuses other hosts and redirects, so
+// the token can't leave for another server.
+func (s *Source) Client(serverURL string) (*http.Client, error) {
 	u, err := url.Parse(serverURL)
 	if err != nil || u.Host == "" {
 		return nil, errors.New("the server URL must be absolute")
 	}
-	c := *base
-	next := base.Transport
-	if next == nil {
-		next = http.DefaultTransport
-	}
-	c.Transport = &transport{source: s, next: next, scheme: u.Scheme, host: u.Host}
+	c := egress.NewClient(0)
+	c.Transport = &transport{source: s, next: c.Transport, scheme: u.Scheme, host: u.Host}
 	c.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return errors.New("redirects are not followed with a SPIFFE token")
 	}
-	return &c, nil
+	return c, nil
 }
 
 type transport struct {
