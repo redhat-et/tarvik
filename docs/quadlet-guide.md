@@ -43,7 +43,8 @@ spec:
 - **`podmanSecret`:** the name of the secret on the server. Agents can share one, for example per department. Without
   it, the name is the same as the variable.
 - **`hostPort`:** publishes the agent on `127.0.0.1` of the server. Without it, only other containers in the network
-  can reach the agent.
+  can reach the agent. For rootless containers, Podman starts two helper processes per published port, which took
+  about 10 MiB per agent in our test. An agent that waits for work took 7–8 MiB.
 - **MCP servers:** don't put keys into `url`, `args` or `env`, because these values are written to the output. A `stdio`
   server gets the agent's own environment, and so its secrets.
 
