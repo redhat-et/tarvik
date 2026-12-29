@@ -56,7 +56,7 @@ func Validate(m AgentManifest) error {
 	if m.Spec.Prompt.Text == "" {
 		return fmt.Errorf("spec.prompt.text is required")
 	}
-	return validateMCPServers(m.Spec.MCPServers)
+	return errors.Join(validateMCPServers(m.Spec.MCPServers), validateEnv(m.Spec.Env, m.Spec.Secrets))
 }
 
 func validateMCPServers(servers []MCPServer) error {

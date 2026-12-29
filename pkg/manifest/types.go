@@ -19,9 +19,11 @@ type ManifestSpec struct {
 	Skills  []SkillRef    `yaml:"skills"`
 	Runtime RuntimeConfig `yaml:"runtime,omitempty"`
 	// MCPServers has the same fields as tools.mcp in agent-config.yaml.
-	MCPServers []MCPServer  `yaml:"mcpServers,omitempty"`
-	Secrets    []SecretDecl `yaml:"secrets,omitempty"`
-	Deploy     DeployConfig `yaml:"deploy,omitempty"`
+	MCPServers []MCPServer `yaml:"mcpServers,omitempty"`
+	// Env has plain environment variables. Their values are in the output.
+	Env     map[string]string `yaml:"env,omitempty"`
+	Secrets []SecretDecl      `yaml:"secrets,omitempty"`
+	Deploy  DeployConfig      `yaml:"deploy,omitempty"`
 }
 
 type BaseImage struct {

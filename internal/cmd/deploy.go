@@ -83,6 +83,8 @@ func deployKubernetes(manifestPath, outputDir string, secretFlags []string) erro
 		return fmt.Errorf("generate k8s manifests: %w", err)
 	}
 
+	printList(os.Stderr, "Notes:", k8sOutput.Notes)
+
 	// 4. Output to directory or stdout
 	if outputDir != "" {
 		if err := writeK8sOutputs(outputDir, k8sOutput); err != nil {
