@@ -2,7 +2,10 @@ package manifest
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
+	"net/url"
 	"os"
 
 	"gopkg.in/yaml.v3"
@@ -23,6 +26,17 @@ func Parse(data []byte) (*AgentManifest, error) {
 	if err := dec.Decode(&m); err != nil {
 		return nil, fmt.Errorf("parse manifest: %w", err)
 	}
+	// The decoder stops after one document, so other ones would be lost.
+	for {
+		var extra any
+		err := dec.Decode(&extra)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil || extra != nil {
+			return nil, fmt.Errorf("parse manifest: more than one manifest in one file")
+		}
+	}
 	if err := Validate(m); err != nil {
 		return nil, err
 	}
@@ -36,11 +50,46 @@ func Validate(m AgentManifest) error {
 	if m.Spec.Base.Image == "" {
 		return fmt.Errorf("spec.base.image is required")
 	}
-	if m.Spec.Prompt.Text == "" && m.Spec.Prompt.Source == nil {
-		return fmt.Errorf("spec.prompt.text or spec.prompt.source is required")
+	if m.Spec.Prompt.Source != nil {
+		return fmt.Errorf("spec.prompt.source is not supported, use spec.prompt.text")
 	}
-	if m.Spec.Prompt.Text != "" && m.Spec.Prompt.Source != nil {
-		return fmt.Errorf("spec.prompt.text and spec.prompt.source are mutually exclusive")
+	if m.Spec.Prompt.Text == "" {
+		return fmt.Errorf("spec.prompt.text is required")
+	}
+	return validateMCPServers(m.Spec.MCPServers)
+}
+
+func validateMCPServers(servers []MCPServer) error {
+	seen := make(map[string]bool, len(servers))
+	for i, s := range servers {
+		if s.Name == "" {
+			return fmt.Errorf("spec.mcpServers[%d]: name is required", i)
+		}
+		if seen[s.Name] {
+			return fmt.Errorf("duplicate MCP server %q", s.Name)
+		}
+		seen[s.Name] = true
+		switch s.Transport {
+		case "streamable_http":
+			if s.URL == "" {
+				return fmt.Errorf("MCP server %q: url is required for streamable_http", s.Name)
+			}
+			// Don't show the URL or the parse error: they may hold a password.
+			u, err := url.Parse(s.URL)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				return fmt.Errorf("MCP server %q: url must be an absolute http or https URL", s.Name)
+			}
+			if u.User != nil {
+				return fmt.Errorf("MCP server %q: url must not contain credentials", s.Name)
+			}
+		case "stdio":
+			if s.Command == "" {
+				return fmt.Errorf("MCP server %q: command is required for stdio", s.Name)
+			}
+		default:
+			return fmt.Errorf("MCP server %q: unsupported transport %q (use streamable_http or stdio)",
+				s.Name, s.Transport)
+		}
 	}
 	return nil
 }

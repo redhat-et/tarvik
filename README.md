@@ -297,6 +297,14 @@ tarvik deploy --manifest agent-manifest.yaml | oc apply -f -
 See the [agent manifest guide](docs/agent-manifest-guide.md) for
 the full workflow, tool catalog, and security tiers.
 
+To run many agents on one server without a cluster, generate Podman
+Quadlets from the same manifests. See the
+[Quadlet guide](docs/quadlet-guide.md):
+
+```bash
+tarvik deploy --target quadlet --manifest manifests/ --output quadlets/
+```
+
 ## Build
 
 ```bash

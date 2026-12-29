@@ -19,7 +19,10 @@ type K8sOutput struct {
 func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error) {
 	output := &K8sOutput{}
 
-	agentConfigYAML := BuildAgentConfigYAML(m)
+	agentConfigYAML, err := BuildAgentConfigYAML(m)
+	if err != nil {
+		return nil, err
+	}
 
 	// ConfigMap
 	cmData := struct {
@@ -122,7 +125,6 @@ func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error
 	return output, nil
 }
 
-
 func encodeSecrets(secrets map[string]string) map[string]string {
 	encoded := make(map[string]string, len(secrets))
 	for k, v := range secrets {
@@ -221,6 +223,8 @@ spec:
 {{- end}}
         - name: tmp
           mountPath: /tmp
+        - name: workspace
+          mountPath: /workspace
 {{- if or .Resources.Requests.CPU .Resources.Requests.Memory .Resources.Limits.CPU .Resources.Limits.Memory}}
         resources:
 {{- if or .Resources.Requests.CPU .Resources.Requests.Memory}}
@@ -265,6 +269,8 @@ spec:
 {{- end}}
       - name: tmp
         emptyDir: {}
+      - name: workspace
+        emptyDir: {}
 `))
 
 var serviceTemplate = template.Must(template.New("service").Parse(`apiVersion: v1
@@ -307,4 +313,3 @@ data:
   {{$key}}: {{$value}}
 {{- end}}
 `))
-

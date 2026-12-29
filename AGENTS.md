@@ -42,7 +42,7 @@ make fmt                # gofmt -w .
 | `pkg/llm/` | Provider interface, factory, and registration pattern. |
 | `pkg/tools/` | Tool interface, registry, and agentic loop. |
 | `pkg/skills/` | Skill discovery and loading. |
-| `pkg/manifest/` | Agent manifest parsing, Containerfile/K8s generation, risk scoring. |
+| `pkg/manifest/` | Agent manifest parsing, Containerfile/K8s/Quadlet generation, risk scoring. |
 | `testdata/` | Agent configs and prompts used by tests and examples. |
 
 ## Agent modes
@@ -86,6 +86,9 @@ make agent-push MANIFEST=... TAG=ghcr.io/org/agent:1.0.0
 
 # Generate K8s manifests with secrets resolved
 tarvik deploy --manifest agent-manifest.yaml --secret API_KEY=... | oc apply -f -
+
+# Generate Podman Quadlets for a folder of manifests (no secret values in the output)
+tarvik deploy --target quadlet --manifest manifests/ --output quadlets/
 ```
 
 - `tarvik build` validates tools against the embedded catalog, computes a risk score/tier, and emits `Containerfile` + `tools.json` (+ K8s if requested).

@@ -16,6 +16,9 @@ The workflow has three steps:
 2. **Build** the container image (`make agent-push`)
 3. **Deploy** to OpenShift (`tarvik deploy | oc apply -f -`)
 
+To run agents on one server without a cluster, see the
+[Quadlet guide](quadlet-guide.md).
+
 ## Step 1: Write the manifest
 
 Create an `agent-manifest.yaml`:
@@ -89,8 +92,11 @@ spec:
 | `spec.prompt.text` | System prompt defining the agent's personality |
 | `spec.skills` | OCI image volumes mounted at `/config/agent/skills/` |
 | `spec.runtime` | Agent-config.yaml settings (tool allowlist, loop) |
+| `spec.mcpServers` | MCP servers, with the same fields as `tools.mcp` in `agent-config.yaml` |
 | `spec.secrets` | Required environment variables (values never stored) |
+| `spec.secrets[].podmanSecret` | Name of the secret on the server, only for Quadlets |
 | `spec.deploy.image` | The built agent image used in the K8s Deployment |
+| `spec.deploy.hostPort` | Port on `127.0.0.1` of the server, only for Quadlets |
 
 ### Tool catalog
 
