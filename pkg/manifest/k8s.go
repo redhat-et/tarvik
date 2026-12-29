@@ -122,7 +122,6 @@ func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error
 	return output, nil
 }
 
-
 func encodeSecrets(secrets map[string]string) map[string]string {
 	encoded := make(map[string]string, len(secrets))
 	for k, v := range secrets {
@@ -307,4 +306,3 @@ data:
   {{$key}}: {{$value}}
 {{- end}}
 `))
-

@@ -11,7 +11,7 @@ func TestGenerateToolsJSON(t *testing.T) {
 	m := &AgentManifest{
 		Metadata: ManifestMeta{Name: "test-agent", Version: "1.0.0"},
 		Spec: ManifestSpec{
-			Base: BaseImage{Image: "hi/core-runtime:latest"},
+			Base:  BaseImage{Image: "hi/core-runtime:latest"},
 			Tools: []string{"curl", "jq", "git"},
 		},
 	}

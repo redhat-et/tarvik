@@ -1,6 +1,18 @@
 package manifest
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+// minimal is a valid manifest that ends inside spec, so tests can add lines.
+const minimal = `apiVersion: tarvik.io/v1alpha1
+kind: AgentManifest
+metadata: {name: finance-anna, version: 1.0.0}
+spec:
+  base: {image: ghcr.io/redhat-et/tarvik:0.23.1, toolBuilder: ""}
+  prompt: {text: You help the finance team.}
+`
 
 func TestParseValid(t *testing.T) {
 	m, err := ParseFile("../../testdata/manifest/nps-agent.yaml")
@@ -79,5 +91,60 @@ func TestValidate_MissingPrompt(t *testing.T) {
 	err := Validate(m)
 	if err == nil {
 		t.Fatal("expected error for missing prompt")
+	}
+}
+
+func TestParse_NewFields(t *testing.T) {
+	m, err := Parse([]byte(minimal + `
+  mcpServers:
+    - {name: ledger, transport: streamable_http, url: "http://ledger-mcp:8000/mcp"}
+  secrets:
+    - {name: LLM_API_KEY, required: true, podmanSecret: finance-llm-key}
+  deploy: {hostPort: 9001}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Spec.MCPServers[0].URL != "http://ledger-mcp:8000/mcp" ||
+		m.Spec.Secrets[0].PodmanSecret != "finance-llm-key" || m.Spec.Deploy.HostPort != 9001 {
+		t.Errorf("fields lost: %+v", m.Spec)
+	}
+}
+
+func TestParse_Rejects(t *testing.T) {
+	mcp := func(servers string) string { return minimal + "  mcpServers: [" + servers + "]\n" }
+	tests := []struct {
+		name, input, want string
+	}{
+		{"prompt source", strings.Replace(minimal, "{text: You help the finance team.}",
+			"{source: {git: g, path: p, ref: r}}", 1), "spec.prompt.source is not supported"},
+		{"no MCP name", mcp(`{transport: stdio, command: x}`), "name is required"},
+		{"no url", mcp(`{name: ledger, transport: streamable_http}`), "url is required"},
+		{"no command", mcp(`{name: ledger, transport: stdio}`), "command is required"},
+		{"unknown transport", mcp(`{name: ledger, transport: sse}`), `unsupported transport "sse"`},
+		{"duplicate MCP server", mcp(`{name: ledger, transport: stdio, command: x}, {name: ledger, transport: stdio, command: y}`),
+			`duplicate MCP server "ledger"`},
+		{"credentials in url", mcp(`{name: ledger, transport: streamable_http, url: "http://user:pass@host/mcp"}`),
+			"must not contain credentials"},
+		{"credentials in broken url", mcp(`{name: ledger, transport: streamable_http, url: "http://user:pass@host:x/mcp"}`),
+			"invalid url"},
+		{"second document", minimal + "---\n" + minimal, "more than one manifest"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Parse([]byte(tt.input))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("error = %v, want %q", err, tt.want)
+			}
+			if strings.Contains(err.Error(), "pass") {
+				t.Errorf("error shows the password: %v", err)
+			}
+		})
+	}
+}
+
+func TestParse_AcceptsEmptyDocumentAtEnd(t *testing.T) {
+	if _, err := Parse([]byte("---\n" + minimal + "---\n")); err != nil {
+		t.Errorf("error = %v, want none", err)
 	}
 }

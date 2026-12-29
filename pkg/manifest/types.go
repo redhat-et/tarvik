@@ -18,8 +18,10 @@ type ManifestSpec struct {
 	Prompt  PromptConfig  `yaml:"prompt"`
 	Skills  []SkillRef    `yaml:"skills"`
 	Runtime RuntimeConfig `yaml:"runtime,omitempty"`
-	Secrets []SecretDecl  `yaml:"secrets,omitempty"`
-	Deploy  DeployConfig  `yaml:"deploy,omitempty"`
+	// MCPServers has the same fields as tools.mcp in agent-config.yaml.
+	MCPServers []MCPServer  `yaml:"mcpServers,omitempty"`
+	Secrets    []SecretDecl `yaml:"secrets,omitempty"`
+	Deploy     DeployConfig `yaml:"deploy,omitempty"`
 }
 
 type BaseImage struct {
@@ -42,6 +44,16 @@ type PromptSource struct {
 type SkillRef struct {
 	Name  string `yaml:"name"`
 	Image string `yaml:"image"`
+}
+
+// MCPServer is one MCP server that the agent connects to at start.
+type MCPServer struct {
+	Name      string            `yaml:"name"`
+	Transport string            `yaml:"transport"`
+	URL       string            `yaml:"url,omitempty"`
+	Command   string            `yaml:"command,omitempty"`
+	Args      []string          `yaml:"args,omitempty"`
+	Env       map[string]string `yaml:"env,omitempty"`
 }
 
 type RuntimeConfig struct {
@@ -73,6 +85,8 @@ type SecretDecl struct {
 	Name        string `yaml:"name"`
 	Description string `yaml:"description,omitempty"`
 	Required    bool   `yaml:"required"`
+	// PodmanSecret is the secret's name on the server. Empty means Name.
+	PodmanSecret string `yaml:"podmanSecret,omitempty"`
 }
 
 type DeployConfig struct {
@@ -80,6 +94,8 @@ type DeployConfig struct {
 	ServiceAccount string         `yaml:"serviceAccount,omitempty"`
 	Replicas       int            `yaml:"replicas,omitempty"`
 	Resources      ResourceConfig `yaml:"resources,omitempty"`
+	// HostPort publishes the agent on 127.0.0.1. Only used for Quadlets.
+	HostPort int `yaml:"hostPort,omitempty"`
 }
 
 type ResourceConfig struct {
