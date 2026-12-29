@@ -13,6 +13,13 @@ type agentConfig struct {
 	SkillsDir string           `yaml:"skills_dir,omitempty"`
 	Tools     agentConfigTools `yaml:"tools,omitempty"`
 	Loop      agentConfigLoop  `yaml:"loop,omitempty"`
+
+	Identity *agentConfigIdentity `yaml:"identity,omitempty"`
+}
+
+type agentConfigIdentity struct {
+	Socket   string `yaml:"socket"`
+	Audience string `yaml:"audience"`
 }
 
 type agentConfigTools struct {
@@ -37,6 +44,10 @@ type agentConfigLoop struct {
 
 // BuildAgentConfigYAML returns the agent-config.yaml for a manifest.
 func BuildAgentConfigYAML(m *AgentManifest) (string, error) {
+	return buildAgentConfig(m, nil)
+}
+
+func buildAgentConfig(m *AgentManifest, id *agentConfigIdentity) (string, error) {
 	r := m.Spec.Runtime
 	cfg := agentConfig{
 		SkillsDir: r.SkillsDir,
@@ -46,7 +57,8 @@ func BuildAgentConfigYAML(m *AgentManifest) (string, error) {
 			WebFetch: agentConfigWebFetch(r.Tools.WebFetch),
 			MCP:      m.Spec.MCPServers,
 		},
-		Loop: agentConfigLoop(r.Loop),
+		Loop:     agentConfigLoop(r.Loop),
+		Identity: id,
 	}
 
 	var buf bytes.Buffer

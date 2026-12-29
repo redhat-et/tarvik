@@ -27,6 +27,8 @@ type QuadletOptions struct {
 	// ConfigRoot is the folder with the config folders on the server.
 	// Empty means next to the unit files.
 	ConfigRoot string
+	// Identity is needed if an agent has spec.identity.
+	Identity IdentityOptions
 }
 
 // QuadletOutput holds everything that GenerateQuadlets produces.
@@ -51,6 +53,7 @@ type quadletAgent struct {
 	Skills     []SkillRef
 	Secrets    []quadletSecret
 	Env        map[string]string
+	SpireDir   string // empty for an agent without identity
 	Memory     int64
 	CPUs       string
 }
@@ -69,6 +72,9 @@ func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOu
 			return nil, fmt.Errorf("%s: %w", src.Path, err)
 		}
 	}
+	if err := addIdentityFiles(out.Files, sources, opts.Identity); err != nil {
+		return nil, err
+	}
 	out.Secrets = slices.Sorted(maps.Keys(secrets))
 	out.Notes = notes.list()
 	return out, nil
@@ -80,7 +86,13 @@ func addQuadletAgent(files map[string]string, secrets map[string]bool, notes dep
 	if m.Spec.Runtime.SkillsDir == "" && len(m.Spec.Skills) > 0 {
 		m.Spec.Runtime.SkillsDir = defaultQuadletSkillsDir
 	}
-	config, err := BuildAgentConfigYAML(&m)
+	var id *agentConfigIdentity
+	var spireDir string
+	if m.Spec.Identity != nil {
+		id = &agentConfigIdentity{Socket: "unix://" + spireMount + "/agent.sock", Audience: opts.Identity.Audience}
+		spireDir = opts.Identity.SocketDir
+	}
+	config, err := buildAgentConfig(&m, id)
 	if err != nil {
 		return err
 	}
@@ -95,6 +107,7 @@ func addQuadletAgent(files map[string]string, secrets map[string]bool, notes dep
 		SkillsDir:  m.Spec.Runtime.SkillsDir,
 		Skills:     m.Spec.Skills,
 		Env:        m.Spec.Env,
+		SpireDir:   spireDir,
 	}
 	if agent.Image == "" {
 		agent.Image = m.Spec.Base.Image
@@ -137,6 +150,9 @@ func addQuadletAgent(files map[string]string, secrets map[string]bool, notes dep
 	}
 	if len(m.Spec.Tools) > 0 && m.Spec.Deploy.Image == "" {
 		notes.add(name, "spec.tools is ignored without spec.deploy.image, the image built with these tools")
+	}
+	if id != nil && !slices.ContainsFunc(m.Spec.MCPServers, func(s MCPServer) bool { return s.Auth != "" }) {
+		notes.add(name, "spec.identity is not used: no MCP server has auth: spiffe")
 	}
 	addMCPNotes(notes, &m)
 
@@ -222,12 +238,18 @@ Image={{.Image}}
 ContainerName={{.Name}}
 Exec=serve
 Label=io.tarvik.config-hash={{.Hash}}
+{{- if .SpireDir}}
+Label=` + agentLabel + `={{.Name}}
+{{- end}}
 Network=tarvik.network
 {{- if .HostPort}}
 PublishPort=127.0.0.1:{{.HostPort}}:8000
 {{- end}}
 Volume={{.ConfigPath}}:/config/agent:ro,Z
 Volume=tarvik-{{.Name}}-workspace:/workspace
+{{- if .SpireDir}}
+Volume={{.SpireDir}}:` + spireMount + `:ro,z
+{{- end}}
 {{- range .Skills}}
 Mount=type=image,source={{.Image}},destination={{$.SkillsDir}}/{{.Name}}
 {{- end}}

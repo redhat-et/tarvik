@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/redhat-et/tarvik/pkg/manifest"
 )
 
 const annaManifest = "../../testdata/manifest/quadlet/finance-anna.yaml"
@@ -51,7 +53,7 @@ func TestValidateDeployFlags(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateDeployFlags(tt.target, tt.output, tt.root, tt.secrets)
+			err := validateDeployFlags(tt.target, tt.output, manifest.QuadletOptions{ConfigRoot: tt.root}, tt.secrets)
 			if tt.want == "" {
 				if err != nil {
 					t.Fatal(err)
@@ -107,7 +109,7 @@ func TestDeployQuadlets_Writes(t *testing.T) {
 	t.Setenv("LLM_API_KEY", "do-not-write-me")
 	out := filepath.Join(t.TempDir(), "quadlets")
 	var log bytes.Buffer
-	if err := deployQuadlets(annaManifest, out, "", &log); err != nil {
+	if err := deployQuadlets(annaManifest, out, manifest.QuadletOptions{}, &log); err != nil {
 		t.Fatal(err)
 	}
 
@@ -150,7 +152,7 @@ func TestDeployQuadlets_NothingOnError(t *testing.T) {
 	dir, out := t.TempDir(), filepath.Join(t.TempDir(), "quadlets")
 	writeFiles(t, dir, map[string]string{"a.yaml": anna(t),
 		"b.yaml": strings.Replace(anna(t), "name: finance-anna", "name: Bad Name", 1)})
-	if err := deployQuadlets(dir, out, "", &bytes.Buffer{}); err == nil {
+	if err := deployQuadlets(dir, out, manifest.QuadletOptions{}, &bytes.Buffer{}); err == nil {
 		t.Fatal("no error")
 	}
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
@@ -163,7 +165,7 @@ func TestDeployQuadlets_Leftover(t *testing.T) {
 	writeFiles(t, out, map[string]string{"hr-bob.container": "old", "README.md": "text",
 		"hr-eve/system-prompt.txt": "old", "docs/x.md": "text"})
 	var log bytes.Buffer
-	if err := deployQuadlets(annaManifest, out, "", &log); err != nil {
+	if err := deployQuadlets(annaManifest, out, manifest.QuadletOptions{}, &log); err != nil {
 		t.Fatal(err)
 	}
 	if content, _ := os.ReadFile(filepath.Join(out, "hr-bob.container")); string(content) != "old" {
@@ -218,12 +220,60 @@ func TestDeployQuadlets_OutputInManifestFolder(t *testing.T) {
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{"anna.yaml": anna(t)})
 	for range 2 {
-		if err := deployQuadlets(dir, filepath.Join(dir, "quadlets"), "", &bytes.Buffer{}); err != nil {
+		if err := deployQuadlets(dir, filepath.Join(dir, "quadlets"), manifest.QuadletOptions{}, &bytes.Buffer{}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	err := deployQuadlets(dir, dir, "", &bytes.Buffer{})
+	err := deployQuadlets(dir, dir, manifest.QuadletOptions{}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "--output") {
 		t.Errorf("same folder: error = %v", err)
+	}
+}
+
+func TestValidateDeployFlags_IdentityOnlyForQuadlets(t *testing.T) {
+	for flag, id := range map[string]manifest.IdentityOptions{
+		"--trust-domain":     {TrustDomain: "x"},
+		"--svid-audience":    {Audience: "x"},
+		"--spire-socket-dir": {SocketDir: "/x"},
+		"--spire-parent-id":  {ParentID: "x"},
+	} {
+		err := validateDeployFlags("kubernetes", "", manifest.QuadletOptions{Identity: id}, nil)
+		if err == nil || !strings.Contains(err.Error(), flag) {
+			t.Errorf("error = %v, want one about %s", err, flag)
+		}
+	}
+}
+
+// The generated config must give the runtime the identity: a wrong key would
+// be ignored, and the agent would fail only on the server.
+func TestDeployQuadlets_IdentityIsReadBack(t *testing.T) {
+	dir, out := t.TempDir(), t.TempDir()
+	withID := strings.Replace(anna(t), "mcp\n", "mcp\n      auth: spiffe\n", 1) +
+		"  identity: {user: anna, capabilities: [finance]}\n"
+	writeFiles(t, dir, map[string]string{"anna.yaml": withID})
+	opts := manifest.QuadletOptions{Identity: manifest.IdentityOptions{
+		TrustDomain: "lean.example", Audience: "https://issuer", SocketDir: "/srv/spire"}}
+	if err := deployQuadlets(dir, out, opts, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := loadAgentConfig(filepath.Join(out, "finance-anna"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (IdentityCfg{Socket: "unix:///run/spire/agent.sock", Audience: "https://issuer"}); cfg.Identity != want {
+		t.Errorf("identity = %+v, want %+v", cfg.Identity, want)
+	}
+	if cfg.Tools.MCP[0].Auth != "spiffe" {
+		t.Errorf("auth = %q", cfg.Tools.MCP[0].Auth)
+	}
+
+	// Without identities, old files with rights must not stay unnoticed.
+	writeFiles(t, dir, map[string]string{"anna.yaml": anna(t)})
+	var log bytes.Buffer
+	if err := deployQuadlets(dir, out, manifest.QuadletOptions{}, &log); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(log.String(), "identity/") {
+		t.Errorf("no message about the old identity files:\n%s", log.String())
 	}
 }

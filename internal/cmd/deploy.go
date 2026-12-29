@@ -38,6 +38,11 @@ func init() {
 	deployCmd.Flags().String("target", "kubernetes", "What to generate: kubernetes (or k8s) or quadlet")
 	deployCmd.Flags().String("config-root", "",
 		"Folder with the config folders on the server, only for quadlet (default: next to the unit files)")
+	deployCmd.Flags().String("trust-domain", "", "SPIFFE trust domain, for agents with spec.identity")
+	deployCmd.Flags().String("svid-audience", "", "Audience of the agents' SPIFFE tokens, usually the token issuer")
+	deployCmd.Flags().String("spire-socket-dir", "", "Folder on the server with the socket agent.sock of the SPIRE agent")
+	deployCmd.Flags().String("spire-parent-id", "",
+		"SPIFFE ID of the SPIRE agent (default: spiffe://<trust domain>/node/server)")
 	deployCmd.Flags().StringSlice("secret", nil, "Secret values as NAME=value pairs")
 	deployCmd.Flags().String("output", "", "Directory to write generated files (required for quadlet, default: stdout)")
 
@@ -49,13 +54,18 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	secretFlags, _ := cmd.Flags().GetStringSlice("secret")
 	outputDir, _ := cmd.Flags().GetString("output")
 	target, _ := cmd.Flags().GetString("target")
-	configRoot, _ := cmd.Flags().GetString("config-root")
+	var opts manifest.QuadletOptions
+	opts.ConfigRoot, _ = cmd.Flags().GetString("config-root")
+	opts.Identity.TrustDomain, _ = cmd.Flags().GetString("trust-domain")
+	opts.Identity.Audience, _ = cmd.Flags().GetString("svid-audience")
+	opts.Identity.SocketDir, _ = cmd.Flags().GetString("spire-socket-dir")
+	opts.Identity.ParentID, _ = cmd.Flags().GetString("spire-parent-id")
 
-	if err := validateDeployFlags(target, outputDir, configRoot, secretFlags); err != nil {
+	if err := validateDeployFlags(target, outputDir, opts, secretFlags); err != nil {
 		return err
 	}
 	if target == "quadlet" {
-		return deployQuadlets(manifestPath, outputDir, configRoot, os.Stderr)
+		return deployQuadlets(manifestPath, outputDir, opts, os.Stderr)
 	}
 	return deployKubernetes(manifestPath, outputDir, secretFlags)
 }

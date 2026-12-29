@@ -18,6 +18,9 @@ type K8sOutput struct {
 }
 
 func GenerateK8s(m *AgentManifest, secrets map[string]string) (*K8sOutput, error) {
+	if m.Spec.Identity != nil {
+		return nil, errK8sIdentity
+	}
 	notes := deployNotes{}
 	addMCPNotes(notes, m)
 	output := &K8sOutput{Notes: notes.list()}
