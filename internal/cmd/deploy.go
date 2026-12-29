@@ -12,16 +12,21 @@ import (
 
 var deployCmd = &cobra.Command{
 	Use:   "deploy",
-	Short: "Generate K8s manifests with secrets resolved",
-	Long: `Generate K8s manifests with secrets resolved from flags or environment.
+	Short: "Generate K8s manifests or Podman Quadlets",
+	Long: `Generate the files that run agents on Kubernetes or on one server with Podman.
 
-Reads an agent manifest, resolves secrets from --secret flags or environment
-variables, and outputs K8s manifests ready for deployment.
+With --target kubernetes (default), it reads an agent manifest, resolves secrets
+from --secret flags or environment variables, and outputs K8s manifests ready
+for deployment.
+
+With --target quadlet, it reads one manifest or a folder of manifests and writes
+Podman Quadlets. The output has no secret values and can be committed to Git.
 
 Examples:
   tarvik deploy --manifest agent-manifest.yaml --secret API_KEY=xyz | oc apply -f -
   tarvik deploy --manifest agent-manifest.yaml --output ./deploy
   export API_KEY=xyz && tarvik deploy --manifest agent-manifest.yaml
+  tarvik deploy --target quadlet --manifest manifests/ --output quadlets/
 `,
 	RunE: runDeploy,
 }
@@ -29,9 +34,12 @@ Examples:
 func init() {
 	rootCmd.AddCommand(deployCmd)
 
-	deployCmd.Flags().String("manifest", "", "Path to agent-manifest.yaml (required)")
+	deployCmd.Flags().String("manifest", "", "Path to agent-manifest.yaml, or to a folder with --target quadlet (required)")
+	deployCmd.Flags().String("target", "kubernetes", "What to generate: kubernetes (or k8s) or quadlet")
+	deployCmd.Flags().String("config-root", "",
+		"Folder with the config folders on the server, only for quadlet (default: next to the unit files)")
 	deployCmd.Flags().StringSlice("secret", nil, "Secret values as NAME=value pairs")
-	deployCmd.Flags().String("output", "", "Directory to write generated files (optional, default: stdout)")
+	deployCmd.Flags().String("output", "", "Directory to write generated files (required for quadlet, default: stdout)")
 
 	_ = deployCmd.MarkFlagRequired("manifest")
 }
@@ -40,6 +48,22 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	manifestPath, _ := cmd.Flags().GetString("manifest")
 	secretFlags, _ := cmd.Flags().GetStringSlice("secret")
 	outputDir, _ := cmd.Flags().GetString("output")
+	target, _ := cmd.Flags().GetString("target")
+	configRoot, _ := cmd.Flags().GetString("config-root")
+
+	if err := validateDeployFlags(target, outputDir, configRoot, secretFlags); err != nil {
+		return err
+	}
+	if target == "quadlet" {
+		return deployQuadlets(manifestPath, outputDir, configRoot, os.Stderr)
+	}
+	return deployKubernetes(manifestPath, outputDir, secretFlags)
+}
+
+func deployKubernetes(manifestPath, outputDir string, secretFlags []string) error {
+	if info, err := os.Stat(manifestPath); err == nil && info.IsDir() {
+		return fmt.Errorf("--manifest must be a file with --target kubernetes, but %s is a folder", manifestPath)
+	}
 
 	// 1. Parse manifest
 	m, err := manifest.ParseFile(manifestPath)
