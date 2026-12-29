@@ -56,15 +56,15 @@ CMD ["serve"]
 `))
 
 type containerfileData struct {
-	GoBuilderImage   string
-	BaseImage        string
+	GoBuilderImage  string
+	BaseImage       string
 	ToolBuilderImage string
-	HasToolBuilder   bool
-	AgentName        string
-	InstalledCSV     string
-	HighestTier      string
-	RiskScore        int
-	PackageList      string
+	HasToolBuilder  bool
+	AgentName       string
+	InstalledCSV    string
+	HighestTier     string
+	RiskScore       int
+	PackageList     string
 }
 
 func GenerateContainerfile(m *AgentManifest, cat *catalog.ToolCatalog) (string, error) {
@@ -80,15 +80,15 @@ func GenerateContainerfile(m *AgentManifest, cat *catalog.ToolCatalog) (string, 
 	}
 
 	data := containerfileData{
-		GoBuilderImage:   goBuilder,
-		BaseImage:        m.Spec.Base.Image,
+		GoBuilderImage:  goBuilder,
+		BaseImage:       m.Spec.Base.Image,
 		ToolBuilderImage: m.Spec.Base.ToolBuilder,
-		HasToolBuilder:   m.Spec.Base.ToolBuilder != "",
-		AgentName:        m.Metadata.Name,
-		InstalledCSV:     strings.Join(allTools, ","),
-		HighestTier:      cat.HighestTier(allTools),
-		RiskScore:        cat.MaxRiskScore(allTools),
-		PackageList:      strings.Join(pkgs, " "),
+		HasToolBuilder:  m.Spec.Base.ToolBuilder != "",
+		AgentName:       m.Metadata.Name,
+		InstalledCSV:    strings.Join(allTools, ","),
+		HighestTier:     cat.HighestTier(allTools),
+		RiskScore:       cat.MaxRiskScore(allTools),
+		PackageList:     strings.Join(pkgs, " "),
 	}
 
 	var buf bytes.Buffer

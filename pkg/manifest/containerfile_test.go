@@ -12,7 +12,7 @@ func TestGenerateContainerfile_HardenedImage(t *testing.T) {
 		Metadata: ManifestMeta{Name: "test-agent"},
 		Spec: ManifestSpec{
 			Base: BaseImage{
-				Image:       "registry.access.redhat.com/hi/core-runtime:latest",
+				Image:   "registry.access.redhat.com/hi/core-runtime:latest",
 				ToolBuilder: "registry.access.redhat.com/hi/core-runtime:latest-builder",
 			},
 			Tools: []string{"curl", "jq", "git"},
@@ -51,7 +51,7 @@ func TestGenerateContainerfile_Labels(t *testing.T) {
 		Metadata: ManifestMeta{Name: "my-agent"},
 		Spec: ManifestSpec{
 			Base: BaseImage{
-				Image:       "registry.access.redhat.com/hi/core-runtime:latest",
+				Image:   "registry.access.redhat.com/hi/core-runtime:latest",
 				ToolBuilder: "registry.access.redhat.com/hi/core-runtime:latest-builder",
 			},
 			Tools: []string{"curl", "jq", "python3"},
