@@ -220,7 +220,7 @@ spec:
 {{- if .Env}}
         env:
 {{- range $name, $value := .Env}}
-        - name: {{$name}}
+        - name: {{printf "%q" $name}}
           value: {{env $value}}
 {{- end}}
 {{- end}}

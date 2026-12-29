@@ -40,7 +40,7 @@ spec:
 - **Model:** set `LLM_BASE_URL` and `LLM_MODEL` if you use your own model. Without them, Tarvik sends the key and the
   prompts to a public provider.
 - **`env`:** plain environment variables. Their values are written to the output, so keys and passwords belong in
-  `secrets`. If the address of your model shouldn't be in Git, declare it in `secrets` too.
+  `secrets`. If the address of your model shouldn't be in Git, declare it in `secrets` instead of `env`.
 - **`podmanSecret`:** the name of the secret on the server. Agents can share one, for example per department. Without
   it, the name is the same as the variable.
 - **`hostPort`:** publishes the agent on `127.0.0.1` of the server. Without it, only other containers in the network

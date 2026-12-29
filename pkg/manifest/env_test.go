@@ -104,6 +104,7 @@ func TestGenerateK8s_Env(t *testing.T) {
 		"NUMBER":    "4096",
 		"TEXT":      `say "hi": c:\new Zoë #1`,
 		"EXPAND":    "$(HOME) $$x",
+		"true":      "a name that YAML reads as a Boolean",
 	}
 	m := testManifest()
 	m.Spec.Env = env
@@ -117,7 +118,7 @@ func TestGenerateK8s_Env(t *testing.T) {
 				Spec struct {
 					Containers []struct {
 						Env []struct {
-							Name  string
+							Name  any
 							Value any
 						}
 						EnvFrom []any `yaml:"envFrom"`
@@ -134,14 +135,15 @@ func TestGenerateK8s_Env(t *testing.T) {
 		t.Fatalf("got %d variables and %d envFrom, want %d and 1", len(c.Env), len(c.EnvFrom), len(env))
 	}
 	for _, e := range c.Env {
-		value, ok := e.Value.(string)
-		if !ok {
-			t.Errorf("%s is a %T, Kubernetes needs a string", e.Name, e.Value)
+		name, nameOK := e.Name.(string)
+		value, valueOK := e.Value.(string)
+		if !nameOK || !valueOK {
+			t.Errorf("%v: %v is a %T: %T, Kubernetes needs strings", e.Name, e.Value, e.Name, e.Value)
 			continue
 		}
 		// Kubernetes turns $$ into $ and replaces $(NAME).
-		if got := strings.ReplaceAll(value, "$$", "$"); got != env[e.Name] {
-			t.Errorf("%s = %q, want %q", e.Name, got, env[e.Name])
+		if got := strings.ReplaceAll(value, "$$", "$"); got != env[name] {
+			t.Errorf("%s = %q, want %q", name, got, env[name])
 		}
 	}
 	if strings.Contains(out.Deployment, `"$(HOME)`) {
