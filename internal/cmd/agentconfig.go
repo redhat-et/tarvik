@@ -17,6 +17,7 @@ import (
 	"github.com/redhat-et/tarvik/internal/a2acall"
 	"github.com/redhat-et/tarvik/internal/mcpclient"
 	"github.com/redhat-et/tarvik/internal/readfile"
+	"github.com/redhat-et/tarvik/internal/svid"
 	"github.com/redhat-et/tarvik/pkg/inboundauth"
 	"github.com/redhat-et/tarvik/pkg/rag"
 	"github.com/redhat-et/tarvik/pkg/tools"
@@ -34,6 +35,25 @@ type AgentConfig struct {
 	DocumentServices map[string]string `yaml:"document_services"`
 	InboundAuth      *InboundAuthCfg   `yaml:"inbound_auth"`
 	A2APeers         []A2APeer         `yaml:"a2a_peers"`
+	Identity         IdentityCfg       `yaml:"identity"`
+}
+
+// IdentityCfg configures the agent's own SPIFFE identity, which it sends to
+// MCP servers with auth "spiffe".
+type IdentityCfg struct {
+	// Socket is the SPIFFE Workload API, such as unix:///run/spire/agent.sock.
+	// Empty means the environment variable SPIFFE_ENDPOINT_SOCKET.
+	Socket string `yaml:"socket"`
+	// Audience of the token. Empty means that the agent has no identity.
+	Audience string `yaml:"audience"`
+}
+
+// source returns nil if the agent has no identity.
+func (c IdentityCfg) source() *svid.Source {
+	if c.Audience == "" {
+		return nil
+	}
+	return svid.NewWorkloadSource(c.Socket, c.Audience)
 }
 
 // A2APeer configures one peer agent the a2a_call tool may invoke.

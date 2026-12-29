@@ -6,6 +6,8 @@ import (
 	"log/slog"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/redhat-et/tarvik/internal/svid"
 	"github.com/redhat-et/tarvik/pkg/tools"
 )
 
@@ -28,8 +30,9 @@ type transportEntry struct {
 
 // NewManager connects to all configured MCP servers, discovers their
 // tools, and returns a Manager. It fails fast if any server is
-// unreachable or has configuration errors.
-func NewManager(ctx context.Context, configs []MCPServerConfig) (*Manager, error) {
+// unreachable or has configuration errors. Servers with auth "spiffe" get the
+// token from id, which may be nil if there are none.
+func NewManager(ctx context.Context, configs []MCPServerConfig, id *svid.Source) (*Manager, error) {
 	seen := make(map[string]bool, len(configs))
 	entries := make([]transportEntry, 0, len(configs))
 
@@ -41,10 +44,11 @@ func NewManager(ctx context.Context, configs []MCPServerConfig) (*Manager, error
 			return nil, fmt.Errorf("MCP server %q: duplicate name", configs[i].Name)
 		}
 		seen[configs[i].Name] = true
-		entries = append(entries, transportEntry{
-			name:      configs[i].Name,
-			transport: configs[i].newTransport(),
-		})
+		transport, err := configs[i].newTransport(id)
+		if err != nil {
+			return nil, err
+		}
+		entries = append(entries, transportEntry{name: configs[i].Name, transport: transport})
 	}
 
 	return newManagerFromTransports(ctx, entries)

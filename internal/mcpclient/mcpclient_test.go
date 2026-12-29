@@ -105,14 +105,14 @@ func TestManager_DuplicateServerName(t *testing.T) {
 		{Name: "weather", Transport: "streamable_http", URL: "http://a:8080/mcp"},
 		{Name: "weather", Transport: "streamable_http", URL: "http://b:8080/mcp"},
 	}
-	_, err := NewManager(context.Background(), cfg)
+	_, err := NewManager(context.Background(), cfg, nil)
 	if err == nil {
 		t.Fatal("expected error for duplicate server name")
 	}
 }
 
 func TestManager_EmptyConfig(t *testing.T) {
-	mgr, err := NewManager(context.Background(), nil)
+	mgr, err := NewManager(context.Background(), nil, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
