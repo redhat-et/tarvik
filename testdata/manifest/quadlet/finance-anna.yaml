@@ -1,0 +1,33 @@
+apiVersion: tarvik.io/v1alpha1
+kind: AgentManifest
+metadata:
+  name: finance-anna
+  version: 1.0.0
+spec:
+  base:
+    image: ghcr.io/redhat-et/tarvik:0.23.1
+  tools: []
+  prompt:
+    text: You help the finance team.
+  skills:
+    - name: document-summarizer
+      image: quay.io/skillimage/business/document-summarizer:1.2.0
+  mcpServers:
+    - name: ledger
+      transport: streamable_http
+      url: http://ledger-mcp:8000/mcp
+  runtime:
+    tools:
+      allowed:
+        - load_skill
+        - read_file
+  secrets:
+    - name: LLM_API_KEY
+      required: true
+      podmanSecret: finance-llm-key
+  deploy:
+    hostPort: 9001
+    resources:
+      limits:
+        cpu: 500m
+        memory: 128Mi

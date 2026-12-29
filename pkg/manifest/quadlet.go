@@ -1,0 +1,213 @@
+package manifest
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"maps"
+	"path"
+	"slices"
+	"text/template"
+)
+
+// defaultQuadletSkillsDir is outside the config folder, because Podman can't
+// create a mount point inside a read-only mount.
+const defaultQuadletSkillsDir = "/skills"
+
+// ManifestSource is a manifest and the file it came from, for error messages.
+type ManifestSource struct {
+	Path     string
+	Manifest *AgentManifest
+}
+
+// QuadletOptions are the settings that don't belong to one agent.
+type QuadletOptions struct {
+	// ConfigRoot is the folder with the config folders on the server.
+	// Empty means next to the unit files.
+	ConfigRoot string
+}
+
+// QuadletOutput holds everything that GenerateQuadlets produces.
+type QuadletOutput struct {
+	Files   map[string]string // path in the output folder -> content
+	Secrets []string          // Podman secrets that must exist on the server
+	Notes   []string          // messages about ignored or risky settings
+}
+
+type quadletSecret struct {
+	Name   string
+	Target string
+}
+
+type quadletAgent struct {
+	Name       string
+	Image      string
+	Hash       string
+	HostPort   int
+	ConfigPath string
+	SkillsDir  string
+	Skills     []SkillRef
+	Secrets    []quadletSecret
+	Memory     int64
+	CPUs       string
+}
+
+// GenerateQuadlets returns the Podman Quadlets for a set of agents. The same
+// input always gives the same output, so the files can be committed to Git.
+func GenerateQuadlets(sources []ManifestSource, opts QuadletOptions) (*QuadletOutput, error) {
+	out := &QuadletOutput{Files: map[string]string{"tarvik.network": quadletNetwork}}
+	secrets, notes := map[string]bool{}, map[string]bool{}
+
+	for _, src := range sources {
+		if err := addQuadletAgent(out.Files, secrets, notes, src.Manifest, opts); err != nil {
+			return nil, fmt.Errorf("%s: %w", src.Path, err)
+		}
+	}
+	out.Secrets = slices.Sorted(maps.Keys(secrets))
+	out.Notes = slices.Sorted(maps.Keys(notes))
+	return out, nil
+}
+
+func addQuadletAgent(files map[string]string, secrets, notes map[string]bool,
+	src *AgentManifest, opts QuadletOptions) error {
+	m := *src // a copy: SkillsDir below must not change the caller's manifest
+	if m.Spec.Runtime.SkillsDir == "" && len(m.Spec.Skills) > 0 {
+		m.Spec.Runtime.SkillsDir = defaultQuadletSkillsDir
+	}
+	config, err := BuildAgentConfigYAML(&m)
+	if err != nil {
+		return err
+	}
+
+	name := m.Metadata.Name
+	agent := quadletAgent{
+		Name:       name,
+		Image:      m.Spec.Deploy.Image,
+		Hash:       configHash(m.Spec.Prompt.Text, config),
+		HostPort:   m.Spec.Deploy.HostPort,
+		ConfigPath: "./" + name,
+		SkillsDir:  m.Spec.Runtime.SkillsDir,
+		Skills:     m.Spec.Skills,
+	}
+	if agent.Image == "" {
+		agent.Image = m.Spec.Base.Image
+	}
+	if opts.ConfigRoot != "" {
+		agent.ConfigPath = path.Join(opts.ConfigRoot, name)
+	}
+
+	limits := m.Spec.Deploy.Resources.Limits
+	if limits.Memory != "" {
+		if agent.Memory, err = memoryBytes(limits.Memory); err != nil {
+			return fmt.Errorf("spec.deploy.resources.limits: %w", err)
+		}
+	}
+	if limits.CPU != "" {
+		if agent.CPUs, err = cpuCount(limits.CPU); err != nil {
+			return fmt.Errorf("spec.deploy.resources.limits: %w", err)
+		}
+	}
+
+	for _, s := range m.Spec.Secrets {
+		secret := s.PodmanSecret
+		if secret == "" {
+			if !s.Required {
+				// Podman doesn't start a container if a secret is missing.
+				notes[fmt.Sprintf("optional secret %s is not used: set podmanSecret to use it", s.Name)] = true
+				continue
+			}
+			secret = s.Name
+		}
+		secrets[secret] = true
+		agent.Secrets = append(agent.Secrets, quadletSecret{Name: secret, Target: s.Name})
+	}
+
+	if m.Spec.Deploy.Resources.Requests != (ResourceValues{}) {
+		notes["resources.requests has no equivalent in Podman and is ignored"] = true
+	}
+	if m.Spec.Deploy.ServiceAccount != "" {
+		notes["serviceAccount has no equivalent in Podman and is ignored"] = true
+	}
+	for _, s := range m.Spec.MCPServers {
+		if len(s.Env) > 0 {
+			notes[fmt.Sprintf("the env values of MCP server %q are written to the output: "+
+				"don't put secrets there", s.Name)] = true
+		}
+	}
+
+	var unit bytes.Buffer
+	if err := quadletContainerTemplate.Execute(&unit, agent); err != nil {
+		return fmt.Errorf("execute container template: %w", err)
+	}
+	files[name+".container"] = unit.String()
+	files[name+"/system-prompt.txt"] = m.Spec.Prompt.Text
+	files[name+"/agent-config.yaml"] = config
+	return nil
+}
+
+// configHash changes when a config file changes. GitOps tools compare only
+// unit files, so the hash in the unit makes them restart the agent.
+func configHash(prompt, config string) string {
+	h := sha256.New()
+	for _, file := range []struct{ name, content string }{
+		{"system-prompt.txt", prompt}, {"agent-config.yaml", config},
+	} {
+		_, _ = fmt.Fprintf(h, "%s %d\n%s", file.name, len(file.content), file.content)
+	}
+	return hex.EncodeToString(h.Sum(nil))[:16]
+}
+
+const quadletHeader = "# Generated by \"tarvik deploy --target quadlet\". " +
+	"Change the manifest, not this file.\n"
+
+// Podman's default network has about 250 addresses, this one about 4,000.
+const quadletNetwork = quadletHeader + `[Network]
+NetworkName=tarvik
+Subnet=10.89.64.0/20
+`
+
+var quadletContainerTemplate = template.Must(template.New("container").Parse(quadletHeader + `[Unit]
+Description=Tarvik agent {{.Name}}
+StartLimitIntervalSec=0
+
+[Container]
+Image={{.Image}}
+ContainerName={{.Name}}
+Exec=serve
+Label=io.tarvik.config-hash={{.Hash}}
+Network=tarvik.network
+{{- if .HostPort}}
+PublishPort=127.0.0.1:{{.HostPort}}:8000
+{{- end}}
+Volume={{.ConfigPath}}:/config/agent:ro,Z
+Volume=tarvik-{{.Name}}-workspace:/workspace
+{{- range .Skills}}
+Mount=type=image,source={{.Image}},destination={{$.SkillsDir}}/{{.Name}}
+{{- end}}
+{{- range .Secrets}}
+Secret={{.Name}},type=env,target={{.Target}}
+{{- end}}
+{{- if .Memory}}
+Memory={{.Memory}}
+{{- end}}
+{{- if .CPUs}}
+PodmanArgs=--cpus={{.CPUs}}
+{{- end}}
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+HealthCmd=curl -sf http://127.0.0.1:8100/health
+HealthInterval=30s
+
+[Service]
+{{- range .Skills}}
+ExecStartPre=/usr/bin/podman pull --quiet --policy=missing {{.Image}}
+{{- end}}
+Restart=always
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
+`))
