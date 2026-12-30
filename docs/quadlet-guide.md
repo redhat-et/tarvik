@@ -22,7 +22,7 @@ apiVersion: tarvik.io/v1alpha1
 kind: AgentManifest
 metadata: {name: finance-anna, version: 1.0.0}
 spec:
-  base: {image: "ghcr.io/redhat-et/tarvik:0.23.1"}
+  base: {image: "ghcr.io/redhat-et/tarvik:0.24.0"}
   prompt: {text: You help the finance team.}
   skills:
     - {name: document-summarizer, image: "quay.io/skillimage/business/document-summarizer:1.2.0"}
@@ -114,10 +114,11 @@ An agent can prove who it is with a short-lived SPIFFE token from [SPIRE](https:
 A gateway such as [Praxis](https://github.com/praxis-proxy/praxis) exchanges it at a token issuer. The new token allows
 only what both the user and the agent may do. The agent never sees the user's token or the new one.
 
-> The token issuer for this setup isn't released yet. Tarvik only prepares its side.
+[Zero Trust for Agents](https://github.com/redhat-et/zero-trust-agents-v2/blob/main/deploy/quadlets/README.md) has a
+script that sets up SPIRE, Praxis and the token issuer on one server, and a demo.
 
-You need a Tarvik image newer than 0.23.1. Older versions ignore these settings, call the MCP server without a token and
-don't show a warning.
+You need a Tarvik image of version 0.24.0 or later. Older versions ignore these settings, call the MCP server without a
+token and don't show a warning.
 
 ```yaml
 spec:
@@ -174,6 +175,6 @@ Keep in mind:
 | --- | --- |
 | The unit doesn't exist | `/usr/libexec/podman/quadlet -user -dryrun` shows errors in the files |
 | The agent restarts every few minutes | `podman events --filter container=<name>`. systemd restarts an agent that fails three health checks |
-| The state stays `activating` | `journalctl --user -u <name>`. Often an MCP server or a secret is missing. systemd tries again every 10 seconds |
+| The state stays `activating` | `journalctl --user -u <name>`. Often an MCP server or a secret is missing. systemd tries again after 10 seconds, and the delay grows to one minute. After a repair, `systemctl --user restart <name>` starts the agent at once |
 | Answers start with a mock text | The agent has no `LLM_API_KEY` |
 | A new skill version isn't used | Use a new image tag in the manifest |
