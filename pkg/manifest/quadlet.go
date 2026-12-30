@@ -227,6 +227,9 @@ NetworkName=tarvik
 Subnet=10.89.64.0/20
 `
 
+// The delay between restarts grows from 10 to 60 seconds, so that agents that can't
+// start don't use much CPU. systemd doesn't reset its restart counter when an agent
+// runs well again, so a higher maximum would also delay the restart after a crash.
 var quadletContainerTemplate = template.Must(template.New("container").Funcs(template.FuncMap{
 	"env": quadletEnvLine,
 }).Parse(quadletHeader + `[Unit]
@@ -278,6 +281,8 @@ ExecStartPre=/usr/bin/podman pull --quiet --policy=missing {{.Image}}
 {{- end}}
 Restart=always
 RestartSec=10
+RestartSteps=5
+RestartMaxDelaySec=60
 TimeoutStartSec=300
 
 [Install]

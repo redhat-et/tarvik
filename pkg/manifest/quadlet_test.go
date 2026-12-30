@@ -38,6 +38,8 @@ HealthOnFailure=kill
 ExecStartPre=/usr/bin/podman pull --quiet --policy=missing quay.io/skillimage/business/document-summarizer:1.2.0
 Restart=always
 RestartSec=10
+RestartSteps=5
+RestartMaxDelaySec=60
 TimeoutStartSec=300
 
 [Install]
