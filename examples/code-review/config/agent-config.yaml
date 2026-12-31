@@ -1,0 +1,14 @@
+# Limits for reviews: they need many more steps, longer commands and larger
+# results than Tarvik's defaults allow.
+tools:
+  allowed:
+    - exec
+    - read_file
+  workspace: /src
+  exec:
+    timeout: 600
+    max_output: 60000
+
+loop:
+  max_iterations: 250
+  max_result_bytes: 65536

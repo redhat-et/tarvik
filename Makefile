@@ -18,7 +18,7 @@ OUTDIR ?= deploy/generated/$(NAME)
 NAMESPACE ?=
 KUBECTL ?= oc
 
-.PHONY: build build-skill-puller test lint fmt clean image image-push image-security image-security-push image-openshell agent-build agent-image agent-push configmap-gen configmap-apply
+.PHONY: build build-skill-puller test lint fmt clean image image-push image-security image-security-push image-openshell image-reviewer agent-build agent-image agent-push configmap-gen configmap-apply
 
 build:
 	go build -o $(BINDIR)/$(BINARY) ./cmd/tarvik
@@ -71,6 +71,13 @@ image-openshell:
 	GOOS=linux GOARCH=$(OPENARCH) CGO_ENABLED=0 go build -o build/openshell/linux/$(OPENARCH)/tarvik ./cmd/tarvik && \
 	cp Containerfile.openshell build/openshell/Containerfile && \
 	$(CONTAINER_ENGINE) build $(if $(findstring docker,$(CONTAINER_ENGINE)),--pull,--pull=newer) --platform linux/$(OPENARCH) -t $(OPEN_TAG) -f build/openshell/Containerfile build/openshell
+
+# --- Code review agent ---
+# See examples/code-review/README.md.
+REVIEWER_TAG ?= localhost/tarvik-reviewer:latest
+
+image-reviewer:
+	$(CONTAINER_ENGINE) build $(if $(findstring docker,$(CONTAINER_ENGINE)),--pull,--pull=newer) -t $(REVIEWER_TAG) -f examples/code-review/Containerfile .
 
 # --- Agent image from manifest ---
 # Build a custom agent image from an agent manifest.
