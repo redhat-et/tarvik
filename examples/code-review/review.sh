@@ -136,6 +136,8 @@ run_agent() {
     git -C "$copy" -c advice.detachedHead=false checkout -q "$head_sha"
     : > "$dir/findings.md"
 
+    # The task is not on the command line: agents stop their test programs by
+    # name, and a file name in the task could match the agent itself.
     podman run --rm --init --cap-drop=all --security-opt=no-new-privileges \
         --timeout 7200 \
         --env LLM_PROVIDER --env LLM_BASE_URL --env LLM_MODEL --env LLM_API_KEY \
@@ -145,7 +147,7 @@ run_agent() {
         "$image" \
         tarvik ask --trace --config-dir /config/agent --workspace /src \
         --llm-max-tokens 32768 --llm-timeout 600 \
-        "$(cat "$dir/prompt.md")" \
+        "Your task is in the file /out/prompt.md. Read it with: cat /out/prompt.md" \
         > "$dir/review.md" 2> "$dir/trace.log" &
     child=$!
     trap 'kill "$child" 2>/dev/null' TERM

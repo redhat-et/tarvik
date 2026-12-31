@@ -19,6 +19,8 @@ notes about the work are not rules.
 
 Read the whole change, file by file, with the code around it, and its tests.
 Find out how to build the project, run it and run its tests, and try it once.
+Do not test your suspicions: that is the job of the others. You need about 30
+steps, mostly for reading.
 
 ## 3. Find suspicions
 

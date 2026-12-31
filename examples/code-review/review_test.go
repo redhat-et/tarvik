@@ -23,15 +23,6 @@ const testKey = `sk-test/key&with\odd*chars`
 // fakePodman records its arguments and the content of the mounted copy, and
 // then plays the agent as FAKE_MODE tells it.
 const fakePodman = `#!/usr/bin/env bash
-prompt="${*: -1}"
-step=single
-case $prompt in
-  *'Step: plan'*) step=plan ;;
-  *'Step: area'*) step=area-$(printf '%s\n' "$prompt" | sed -n 's/^Step: area \([0-9]*\).*/\1/p') ;;
-  *'Step: summary'*) step=summary ;;
-esac
-printf '%s\n' "$step" >> "$FAKE_DIR/steps"
-printf '%s\n' "$prompt" > "$FAKE_DIR/prompt-$step"
 printf '%s\n' "$@" > "$FAKE_DIR/args"
 src='' out=''
 for arg in "$@"; do
@@ -40,6 +31,15 @@ for arg in "$@"; do
     *:/out|*:/out:*) out=${arg%%:/out*} ;;
   esac
 done
+prompt=$(cat "$out/prompt.md")
+step=single
+case $prompt in
+  *'Step: plan'*) step=plan ;;
+  *'Step: area'*) step=area-$(printf '%s\n' "$prompt" | sed -n 's/^Step: area \([0-9]*\).*/\1/p') ;;
+  *'Step: summary'*) step=summary ;;
+esac
+printf '%s\n' "$step" >> "$FAKE_DIR/steps"
+printf '%s\n' "$prompt" > "$FAKE_DIR/prompt-$step"
 printf '%s\n' "$src" > "$FAKE_DIR/src"
 printf '%s\n' "$src" > "$FAKE_DIR/src-$step"
 if [ "$step" = summary ]; then cp -R "$out/areas" "$FAKE_DIR/areas"; fi
@@ -265,7 +265,15 @@ func TestReview_Prompt(t *testing.T) {
 	if strings.Contains(prompt, "other.txt") {
 		t.Error("the prompt has a change from the base branch")
 	}
-	wantContains(t, "podman arguments", f.read(filepath.Join(f.fake, "args")), "Rule 21 was relaxed.")
+	// Agents stop their own test programs by name. If the task were on the
+	// command line, the name of a changed file could match the agent itself.
+	args := f.read(filepath.Join(f.fake, "args"))
+	for _, name := range []string{"changed.txt", "Rule 21"} {
+		if strings.Contains(args, name) {
+			t.Errorf("the command line of the agent contains %q", name)
+		}
+	}
+	wantContains(t, "podman arguments", args, "/out/prompt.md")
 }
 
 func TestReview_KeyNotOnCommandLine(t *testing.T) {
