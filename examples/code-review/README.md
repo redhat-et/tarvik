@@ -108,7 +108,8 @@ look at `findings.md`, or with `--deep` at `area-1/findings.md` and so on.
 ## Use it from a coding agent
 
 1. Commit the changes. The script doesn't review uncommitted ones.
-1. Write the notes, and run the script in the background.
+1. Write the notes, and run the script in the background. To stop it, use
+   `kill PID`: programs in the background often ignore Ctrl-C and `kill -INT`.
 1. Read the file at the printed path.
 1. Check each finding against the code before you change anything. Reviewers
    can be wrong.
@@ -120,4 +121,6 @@ look at `findings.md`, or with `--deep` at `area-1/findings.md` and so on.
   network and read the model's key.
 - The project's code and its command output go to the model server.
 - Files in Git LFS and submodules are not in the copy, only their pointers.
+- After `kill -9`, the script can't clean up. Its containers go on for up to
+  two hours: look for `tarvik-review` in `podman ps`.
 - An agent stops after 250 steps or two hours.

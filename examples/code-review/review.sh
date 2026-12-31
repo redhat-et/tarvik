@@ -72,10 +72,12 @@ if [ -n "$env_file" ]; then
     [ -r "$env_file" ] && [ ! -d "$env_file" ] || bad "cannot read the env file: $env_file"
     case $env_file in */*) ;; *) env_file=./$env_file ;; esac
     # A command in the file may fail. The checks below decide.
+    trap 'trap - EXIT; bad "the env file ends the script: $env_file"' EXIT
     set -a +eu
     # shellcheck source=/dev/null
     . "$env_file"
     set +a -eu
+    trap - EXIT
 fi
 [ -z "$model" ] || LLM_MODEL=$model
 [ -n "${LLM_MODEL:-}" ] || bad "LLM_MODEL is not set"
@@ -109,7 +111,7 @@ out=$(cd "$out" && pwd -P)
 
 # Each agent works in its own copy, which has only the history up to the head
 # commit.
-work=$(mktemp -d "${TMPDIR:-/tmp}/tarvik-review.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/tarvik-review.XXXXXX") || bad "cannot create a directory in ${TMPDIR:-/tmp}"
 work=$(cd "$work" && pwd -P)
 jobs=' ' # running agents: process IDs, with a space before and after each
 cleanup() {
@@ -124,6 +126,10 @@ trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+# A copy, because the SELinux labels below stay on the files.
+cp -R "$config" "$work/config"
+config=$work/config
 
 # SELinux labels. Several agents share the config directory.
 private='' shared=''
@@ -209,7 +215,10 @@ run_agent() {
         fi
     done
     # If the podman command died, its container is still running.
-    [ "$status" -eq 0 ] || podman rm --force --ignore "$container" >/dev/null 2>&1 || true
+    if [ "$status" -ne 0 ] && ! podman rm --force --ignore "$container" >/dev/null 2>&1; then
+        note "cannot remove the container. It may still run and write the key into $dir."
+        note "Stop it with: podman rm --force $container"
+    fi
 
     clean_results "$dir"
     [ -f "$dir/findings.md" ] || { rm -rf "$dir/findings.md"; : > "$dir/findings.md"; }

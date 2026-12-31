@@ -23,7 +23,8 @@ const testKey = `sk-test/key&with\odd*chars`
 // fakePodman records its arguments and the content of the mounted copy, and
 // then plays the agent as FAKE_MODE tells it.
 const fakePodman = `#!/usr/bin/env bash
-if [ "$1" = rm ]; then printf '%s\n' "$@" >> "$FAKE_DIR/removed"; exit; fi
+if [ "$1" = rm ]; then printf '%s\n' "$@" >> "$FAKE_DIR/removed"; [ "$FAKE_MODE" != stuck ]; exit; fi
+printf '%s\n' "$LLM_MODEL" > "$FAKE_DIR/model"
 printf '%s\n' "$@" > "$FAKE_DIR/args"
 src='' out=''
 for arg in "$@"; do
@@ -71,6 +72,7 @@ case ${FAKE_MODE:-ok} in
   ok) echo 'the review' ;;
   fail) echo '1. half a finding' > "$out/findings.md"; echo 'Error: max iterations' >&2; exit 1 ;;
   empty) ;;
+  stuck) exit 125 ;;
   draft) printf 'draft 1\ndraft 2\ndraft 3\n' > "$out/review.md"; echo 'the review' ;;
   locked)
     mkdir "$src/locked" "$out/locked"
@@ -235,7 +237,8 @@ func TestReview_Success(t *testing.T) {
 	args := f.read(filepath.Join(f.fake, "args"))
 	for _, want := range []string{"--rm", "--init", "--cap-drop=all",
 		"--security-opt=no-new-privileges", "--timeout\n7200", "tarvik", "ask", "--trace",
-		"--llm-timeout\n600", "--llm-max-tokens\n32768"} {
+		"--llm-timeout\n600", "--llm-max-tokens\n32768", "--workspace\n/src",
+		"--config-dir\n/config/agent", "--env\nLLM_PROVIDER", "--env\nLLM_BASE_URL", "--env\nLLM_MODEL"} {
 		wantContains(t, "podman arguments", args, want+"\n")
 	}
 }
@@ -389,6 +392,30 @@ func TestReview_EnvFile(t *testing.T) {
 	if got := f.read(filepath.Join(f.out, "review.md")); got != "out [key]\n" {
 		t.Errorf("review.md = %q", got)
 	}
+	if got := f.read(filepath.Join(f.fake, "model")); got != "from file\n" {
+		t.Errorf("model = %q", got)
+	}
+}
+
+func TestReview_EnvFileExits(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	file := filepath.Join(f.fake, "llm.env")
+	if err := os.WriteFile(file, []byte("exit 0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := f.run(nil, "--env-file", file)
+	wantCode(t, r, 2)
+	wantContains(t, "stderr", r.stderr, "env file")
+}
+
+// If Podman can't remove the container, the agent may still write the key.
+func TestReview_ContainerNotRemoved(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	r := f.run([]string{"FAKE_MODE=stuck"})
+	wantCode(t, r, 1)
+	wantContains(t, "stderr", r.stderr, "podman rm --force tarvik-review.")
 }
 
 func TestReview_BadSettings(t *testing.T) {
@@ -414,6 +441,7 @@ func TestReview_BadSettings(t *testing.T) {
 		{"results in a file", nil, []string{"--out", "/etc/hosts"}, "/etc/hosts"},
 		{"results in a file's folder", nil, []string{"--out", "/etc/hosts/out"}, "/etc/hosts/out"},
 		{"no home", []string{"HOME=", "XDG_STATE_HOME="}, []string{"--out", "DEFAULT"}, "--out"},
+		{"no temp folder", []string{"TMPDIR=/nonexistent"}, nil, "/nonexistent"},
 		{"config without prompt", nil, []string{"--config", "config/skills"}, "system-prompt.txt"},
 	}
 	for _, tt := range tests {
@@ -867,6 +895,14 @@ func TestReview_Labels(t *testing.T) {
 			wantCode(t, f.run(nil), 0)
 			for _, want := range labels {
 				wantContains(t, "podman arguments", f.read(filepath.Join(f.fake, "args")), want)
+			}
+			// Podman would change the labels of the user's files.
+			config, err := filepath.Abs("config")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(f.read(filepath.Join(f.fake, "args")), config+":") {
+				t.Error("the user's config directory is mounted, not a copy")
 			}
 		})
 	}
