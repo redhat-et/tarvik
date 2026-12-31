@@ -1,0 +1,362 @@
+package codereview
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+const testKey = `sk-test/key&with\odd*chars`
+
+// fakePodman records its arguments and the content of the mounted copy, and
+// then plays the agent as FAKE_MODE tells it.
+const fakePodman = `#!/usr/bin/env bash
+printf '%s\n' "$@" > "$FAKE_DIR/args"
+src='' out=''
+for arg in "$@"; do
+  case $arg in
+    *:/src|*:/src:*) src=${arg%%:/src*} ;;
+    *:/out|*:/out:*) out=${arg%%:/out*} ;;
+  esac
+done
+printf '%s\n' "$src" > "$FAKE_DIR/src"
+ls -A "$src" > "$FAKE_DIR/files"
+git -C "$src" log --all --format=%s > "$FAKE_DIR/log"
+case ${FAKE_MODE:-ok} in
+  ok) echo 'the review' ;;
+  fail) echo '1. half a finding' > "$out/findings.md"; echo 'Error: max iterations' >&2; exit 1 ;;
+  empty) ;;
+  leak) echo "out $LLM_API_KEY"; echo "err $LLM_API_KEY" >&2; echo "file $LLM_API_KEY" > "$out/findings.md" ;;
+  leakfail) echo "out $LLM_API_KEY"; echo "err $LLM_API_KEY" >&2; echo "file $LLM_API_KEY" > "$out/findings.md"; exit 1 ;;
+esac
+`
+
+type fixture struct {
+	t                *testing.T
+	repo, fake, out  string
+	env              []string
+	base, head, last string
+}
+
+type result struct {
+	code           int
+	stdout, stderr string
+}
+
+// newFixture creates a repository with three commits: base, head and last.
+// The branch "later" points to last, and HEAD is at head.
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("review.sh needs a Unix shell")
+	}
+	dir := t.TempDir()
+	f := &fixture{
+		t:    t,
+		repo: filepath.Join(dir, "project"),
+		fake: filepath.Join(dir, "fake"),
+		out:  filepath.Join(dir, "out"),
+	}
+	bin := filepath.Join(dir, "bin")
+	for _, d := range []string{f.repo, f.fake, bin} {
+		if err := os.Mkdir(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(bin, "podman"), []byte(fakePodman), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f.env = append(os.Environ(),
+		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+		"FAKE_DIR="+f.fake,
+		"TMPDIR="+dir,
+		"LLM_API_KEY="+testKey,
+		"LLM_MODEL=test-model",
+		"LLM_BASE_URL=http://127.0.0.1:1/v1",
+		"GIT_CONFIG_GLOBAL=/dev/null",
+	)
+
+	f.git("init", "-q", "-b", "main")
+	f.write(".gitignore", "private.txt\n")
+	f.base = f.commit("base")
+	f.git("checkout", "-q", "-b", "feature")
+	f.write("changed.txt", "new\n")
+	f.head = f.commit("head")
+	f.git("checkout", "-q", "-b", "later")
+	f.write("later.txt", "later\n")
+	f.last = f.commit("last")
+	f.git("checkout", "-q", "feature")
+	f.write("private.txt", "private\n")
+	return f
+}
+
+func (f *fixture) git(args ...string) string {
+	f.t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", f.repo}, args...)...)
+	cmd.Env = f.env
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		f.t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func (f *fixture) commit(message string) string {
+	f.t.Helper()
+	f.git("add", "-A")
+	f.git("-c", "user.name=Test", "-c", "user.email=test@example.com",
+		"-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
+	return f.git("rev-parse", "HEAD")
+}
+
+func (f *fixture) write(name, content string) {
+	f.t.Helper()
+	if err := os.WriteFile(filepath.Join(f.repo, name), []byte(content), 0o644); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) run(extraEnv []string, args ...string) result {
+	f.t.Helper()
+	script, err := filepath.Abs("review.sh")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	args = append([]string{script, "--repo", f.repo, "--out", f.out}, args...)
+	cmd := exec.Command("/bin/bash", args...)
+	cmd.Env = append(append([]string{}, f.env...), extraEnv...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err = cmd.Run()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		f.t.Fatal(err)
+	}
+	return result{cmd.ProcessState.ExitCode(), stdout.String(), stderr.String()}
+}
+
+func (f *fixture) read(path string) string {
+	f.t.Helper()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return string(content)
+}
+
+func (f *fixture) podmanCalled() bool {
+	_, err := os.Stat(filepath.Join(f.fake, "args"))
+	return err == nil
+}
+
+func wantCode(t *testing.T, r result, want int) {
+	t.Helper()
+	if r.code != want {
+		t.Fatalf("exit code %d, want %d\nstdout: %s\nstderr: %s", r.code, want, r.stdout, r.stderr)
+	}
+}
+
+func wantContains(t *testing.T, what, text, want string) {
+	t.Helper()
+	if !strings.Contains(text, want) {
+		t.Errorf("%s doesn't contain %q:\n%s", what, want, text)
+	}
+}
+
+func TestReview_Success(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	r := f.run(nil)
+	wantCode(t, r, 0)
+	path := strings.TrimSuffix(r.stdout, "\n")
+	if strings.Contains(path, "\n") || !filepath.IsAbs(path) {
+		t.Fatalf("stdout is not one absolute path: %q", r.stdout)
+	}
+	if got := f.read(path); got != "the review\n" {
+		t.Errorf("review.md = %q", got)
+	}
+	args := f.read(filepath.Join(f.fake, "args"))
+	for _, want := range []string{"--rm", "--init", "--cap-drop=all",
+		"--security-opt=no-new-privileges", "--timeout", "tarvik", "ask", "--trace"} {
+		wantContains(t, "podman arguments", args, want+"\n")
+	}
+}
+
+func TestReview_CopyIsIsolated(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	refs, status := f.git("show-ref"), f.git("status", "--porcelain")
+	wantCode(t, f.run(nil), 0)
+
+	src := strings.TrimSpace(f.read(filepath.Join(f.fake, "src")))
+	if src == "" || src == f.repo {
+		t.Errorf("mounted directory is %q", src)
+	}
+	files := f.read(filepath.Join(f.fake, "files"))
+	wantContains(t, "copy", files, "changed.txt")
+	for _, name := range []string{"private.txt", "later.txt"} {
+		if strings.Contains(files, name) {
+			t.Errorf("the copy contains %s", name)
+		}
+	}
+	if log := f.read(filepath.Join(f.fake, "log")); log != "head\nbase\n" {
+		t.Errorf("history of the copy = %q", log)
+	}
+	if got := f.git("show-ref"); got != refs {
+		t.Errorf("refs changed:\n%s", got)
+	}
+	if got := f.git("status", "--porcelain"); got != status {
+		t.Errorf("status changed: %s", got)
+	}
+	if _, err := os.Stat(src); !os.IsNotExist(err) {
+		t.Errorf("the copy still exists: %v", err)
+	}
+}
+
+func TestReview_Prompt(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	task := filepath.Join(f.fake, "task.md")
+	if err := os.WriteFile(task, []byte("Rule 21 was relaxed.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The base moved on: only the changes of the branch count.
+	f.git("checkout", "-q", "main")
+	f.write("other.txt", "other\n")
+	f.commit("main moved")
+	f.git("checkout", "-q", "feature")
+
+	wantCode(t, f.run(nil, "--task", task), 0)
+	prompt := f.read(filepath.Join(f.out, "prompt.md"))
+	for _, want := range []string{"git diff " + f.base + "..." + f.head, "changed.txt",
+		"Notes from the caller", "Rule 21 was relaxed."} {
+		wantContains(t, "prompt", prompt, want)
+	}
+	if strings.Contains(prompt, "other.txt") {
+		t.Error("the prompt has a change from the base branch")
+	}
+	wantContains(t, "podman arguments", f.read(filepath.Join(f.fake, "args")), "Rule 21 was relaxed.")
+}
+
+func TestReview_KeyNotOnCommandLine(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	wantCode(t, f.run(nil), 0)
+	args := f.read(filepath.Join(f.fake, "args"))
+	if strings.Contains(args, testKey) {
+		t.Error("the key is on the command line")
+	}
+	wantContains(t, "podman arguments", args, "LLM_API_KEY\n")
+}
+
+func TestReview_KeyRemovedFromResults(t *testing.T) {
+	t.Parallel()
+	for mode, code := range map[string]int{"leak": 0, "leakfail": 1} {
+		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			r := f.run([]string{"FAKE_MODE=" + mode})
+			wantCode(t, r, code)
+			for _, name := range []string{"review.md", "findings.md", "trace.log"} {
+				content := f.read(filepath.Join(f.out, name))
+				if strings.Contains(content, testKey) {
+					t.Errorf("%s contains the key", name)
+				}
+				wantContains(t, name, content, "[key]")
+			}
+			if strings.Contains(r.stdout+r.stderr, testKey) {
+				t.Error("the output contains the key")
+			}
+		})
+	}
+}
+
+func TestReview_Incomplete(t *testing.T) {
+	t.Parallel()
+	for _, mode := range []string{"fail", "empty"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			r := f.run([]string{"FAKE_MODE=" + mode})
+			wantCode(t, r, 1)
+			if r.stdout != "" {
+				t.Errorf("stdout = %q", r.stdout)
+			}
+			wantContains(t, "stderr", r.stderr, "review incomplete")
+			if mode == "fail" {
+				wantContains(t, "stderr", r.stderr, filepath.Join(f.out, "findings.md"))
+				wantContains(t, "findings.md", f.read(filepath.Join(f.out, "findings.md")), "half a finding")
+			}
+		})
+	}
+}
+
+func TestReview_DirtyTree(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.write("changed.txt", "edited\n")
+	r := f.run(nil)
+	wantCode(t, r, 0)
+	wantContains(t, "stderr", r.stderr, "uncommitted changes are not reviewed")
+}
+
+func TestReview_NoChanges(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	r := f.run(nil, "--base", "feature")
+	wantCode(t, r, 2)
+	wantContains(t, "stderr", r.stderr, "no changes")
+	if f.podmanCalled() {
+		t.Error("podman was called")
+	}
+}
+
+func TestReview_EnvFile(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	file := filepath.Join(f.fake, "llm.env")
+	content := "export LLM_MODEL=\"from file\"\nLLM_API_KEY='file key'\n"
+	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, f.run([]string{"FAKE_MODE=leak"}, "--env-file", file), 0)
+	if got := f.read(filepath.Join(f.out, "review.md")); got != "out [key]\n" {
+		t.Errorf("review.md = %q", got)
+	}
+}
+
+func TestReview_BadSettings(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		env  []string
+		args []string
+		want string
+	}{
+		{"unknown option", nil, []string{"--nope"}, "--nope"},
+		{"option without value", nil, []string{"--base"}, "--base"},
+		{"unknown base", nil, []string{"--base", "nope"}, "nope"},
+		{"unknown head", nil, []string{"--head", "nope"}, "nope"},
+		{"missing task file", nil, []string{"--task", "/nonexistent/task.md"}, "/nonexistent/task.md"},
+		{"missing env file", nil, []string{"--env-file", "/nonexistent/llm.env"}, "/nonexistent/llm.env"},
+		{"no model", []string{"LLM_MODEL="}, nil, "LLM_MODEL"},
+		{"no key", []string{"LLM_API_KEY="}, nil, "LLM_API_KEY"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			r := f.run(tt.env, tt.args...)
+			wantCode(t, r, 2)
+			wantContains(t, "stderr", r.stderr, tt.want)
+			if f.podmanCalled() {
+				t.Error("podman was called")
+			}
+		})
+	}
+}
