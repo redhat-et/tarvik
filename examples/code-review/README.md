@@ -13,13 +13,17 @@ for Go and Rust projects:
 make image-reviewer
 ```
 
-Put the settings of the model into a file outside of any repository:
+Put the settings of the model into a file outside of any repository, for example
+`~/.config/llm.env`:
 
 ```bash
 LLM_BASE_URL=https://models.example.com/v1
 LLM_MODEL=my-model
 LLM_API_KEY=my-key
 ```
+
+If the model server runs on your own machine, use the host name
+`host.containers.internal`: in the container, `localhost` is the container.
 
 ## Review a branch
 
@@ -40,7 +44,7 @@ The script prints the path of the finished review. All messages go to stderr.
 | `--config` | Tarvik config directory | [`config/`](config/) |
 | `--image` | Container image, for projects that need other tools | `localhost/tarvik-reviewer:latest` |
 | `--env-file` | Shell file with the model's settings | The environment |
-| `--out` | Directory for the results | A new one in `~/.local/state/tarvik-review/` |
+| `--out` | Directory for the results, new or empty | A new one in `~/.local/state/tarvik-review/` |
 | `--deep` | Review in three steps, see below | One agent |
 
 Use the notes to name files or problems to look at, and decisions that the
@@ -67,8 +71,10 @@ script starts several agents, each in its own container:
    and lists what it dropped and why.
 
 The results of the steps are in the folders `plan/`, `area-1/` and so on, and
-`summary/`. If a step fails, the review contains what the others found, and
-the exit code is 1.
+`summary/`; only `review.md` and `findings.md` are at the top. If the planner or
+an area fails, `review.md` starts with a list of what is missing, and the exit
+code is 1. If the summary fails, there is no `review.md`: read the reviews in
+`summary/areas/`.
 
 ## How good is it?
 
@@ -86,14 +92,14 @@ the planner lost its way, which is fixed now. The other one got an empty answer
 from the model server, which can still happen: start it again.
 
 The reviews in three steps also found new problems, mostly rules without a
-good test. We found no false claim among them, but about one in five was a
-matter of opinion. Two reviews of the same change find different problems.
+good test. We found no clearly false claim among them, but we didn't repeat
+every proof, and about one in five was a matter of opinion. Two reviews of the same change find different problems.
 
 ## Exit codes
 
 The exit code is 0 for a finished review, 1 if the review failed or is
 incomplete, and 2 for wrong options or settings. After an incomplete review,
-look at `findings.md`.
+look at `findings.md`, or with `--deep` at `area-1/findings.md` and so on.
 
 ## Use it from a coding agent
 
@@ -109,4 +115,5 @@ look at `findings.md`.
   a container without access to your repository. But that code can use the
   network and read the model's key.
 - The project's code and its command output go to the model server.
+- Files in Git LFS and submodules are not in the copy, only their pointers.
 - An agent stops after 250 steps or two hours.
