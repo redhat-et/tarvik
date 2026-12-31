@@ -125,7 +125,7 @@ fi
 note "reviewing $name ${base_sha:0:9}..${head_sha:0:9} with $LLM_MODEL; results in $out"
 status=0
 podman run --rm --init --cap-drop=all --security-opt=no-new-privileges \
-    --timeout 3600 \
+    --timeout 7200 \
     --env LLM_PROVIDER --env LLM_BASE_URL --env LLM_MODEL --env LLM_API_KEY \
     --volume "$copy:/src$private" \
     --volume "$out:/out$private" \

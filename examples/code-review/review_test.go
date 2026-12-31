@@ -394,7 +394,7 @@ func TestConfig_Limits(t *testing.T) {
 		t.Errorf("workspace = %q", cfg.Tools.Workspace)
 	}
 	got := []int{cfg.Tools.Exec.Timeout, cfg.Tools.Exec.MaxOutput, cfg.Loop.MaxIterations, cfg.Loop.MaxResultBytes}
-	if want := []int{600, 60000, 150, 65536}; !slices.Equal(got, want) {
+	if want := []int{600, 60000, 250, 65536}; !slices.Equal(got, want) {
 		t.Errorf("limits = %v, want %v", got, want)
 	}
 }

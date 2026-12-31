@@ -10,5 +10,5 @@ tools:
     max_output: 60000
 
 loop:
-  max_iterations: 150
+  max_iterations: 250
   max_result_bytes: 65536

@@ -70,4 +70,4 @@ look at `findings.md`.
   a container without access to your repository. But that code can use the
   network and read the model's key.
 - The project's code and its command output go to the model server.
-- A review stops after 150 steps or one hour.
+- A review stops after 250 steps or two hours.
