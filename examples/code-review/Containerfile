@@ -20,6 +20,7 @@ ENV CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:/go/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 COPY --from=docker.io/library/rust:1.101.0-slim /usr/local/cargo /usr/local/cargo
 COPY --from=docker.io/library/rust:1.101.0-slim /usr/local/rustup /usr/local/rustup
+RUN rustup component add clippy rustfmt
 
 # The mounted copy can belong to another user, for example on macOS.
 RUN git config --system --add safe.directory '*'

@@ -41,6 +41,7 @@ The script prints the path of the finished review. All messages go to stderr.
 | `--image` | Container image, for projects that need other tools | `localhost/tarvik-reviewer:latest` |
 | `--env-file` | Shell file with the model's settings | The environment |
 | `--out` | Directory for the results | A new one in `~/.local/state/tarvik-review/` |
+| `--deep` | Review in three steps, see below | One agent |
 
 Use the notes to name files or problems to look at, and decisions that the
 reviewer should accept.
@@ -52,6 +53,25 @@ reviewer should accept.
 | `trace.log` | Steps, tokens and errors |
 | `prompt.md` | The task that the agent got |
 
+## Review in three steps
+
+A single agent often stops after its first good finding. With `--deep`, the
+script starts several agents, each in its own container:
+
+1. **Plan:** one agent reads the change, writes down what could be wrong, and
+   splits the work into two to five areas.
+1. **Areas:** one agent for each area tries out these suspicions and looks for
+   other problems. These agents work at the same time and know only their own
+   task.
+1. **Summary:** one agent repeats the proof of each finding, removes doubles,
+   and lists what it dropped and why.
+
+The results of the steps are in the folders `plan/`, `area-1/` and so on, and
+`summary/`. If a step fails, the review contains what the others found, and
+the exit code is 1.
+
+## Exit codes
+
 The exit code is 0 for a finished review, 1 if the review failed or is
 incomplete, and 2 for wrong options or settings. After an incomplete review,
 look at `findings.md`.
@@ -59,9 +79,9 @@ look at `findings.md`.
 ## Use it from a coding agent
 
 1. Commit the changes. The script doesn't review uncommitted ones.
-2. Write the notes, and run the script in the background.
-3. Read the file at the printed path.
-4. Check each finding against the code before you change anything. Reviewers
+1. Write the notes, and run the script in the background.
+1. Read the file at the printed path.
+1. Check each finding against the code before you change anything. Reviewers
    can be wrong.
 
 ## Limits
@@ -70,4 +90,4 @@ look at `findings.md`.
   a container without access to your repository. But that code can use the
   network and read the model's key.
 - The project's code and its command output go to the model server.
-- A review stops after 250 steps or two hours.
+- An agent stops after 250 steps or two hours.
