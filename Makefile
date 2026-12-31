@@ -77,7 +77,7 @@ image-openshell:
 REVIEWER_TAG ?= localhost/tarvik-reviewer:latest
 
 image-reviewer:
-	$(CONTAINER_ENGINE) build -t $(REVIEWER_TAG) -f examples/code-review/Containerfile .
+	$(CONTAINER_ENGINE) build $(if $(findstring docker,$(CONTAINER_ENGINE)),--pull,--pull=newer) -t $(REVIEWER_TAG) -f examples/code-review/Containerfile .
 
 # --- Agent image from manifest ---
 # Build a custom agent image from an agent manifest.
