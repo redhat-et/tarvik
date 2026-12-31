@@ -1,0 +1,29 @@
+# Image for the code review agent: Tarvik plus the tools that it needs to
+# build and test Go and Rust projects. Build it from the repository root:
+#   make image-reviewer
+FROM docker.io/library/golang:1.27.5 AS builder
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /tarvik ./cmd/tarvik
+
+FROM docker.io/library/golang:1.27.5
+
+RUN apt-get update -qq \
+    && apt-get install -y -qq --no-install-recommends jq python3 ripgrep \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV CARGO_HOME=/usr/local/cargo \
+    RUSTUP_HOME=/usr/local/rustup \
+    PATH=/usr/local/cargo/bin:/go/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+COPY --from=docker.io/library/rust:1.101.0-slim /usr/local/cargo /usr/local/cargo
+COPY --from=docker.io/library/rust:1.101.0-slim /usr/local/rustup /usr/local/rustup
+
+# The mounted copy can belong to another user, for example on macOS.
+RUN git config --system --add safe.directory '*'
+
+COPY --from=builder /tarvik /usr/local/bin/tarvik
+
+WORKDIR /src
