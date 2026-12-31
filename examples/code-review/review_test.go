@@ -7,8 +7,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 const testKey = `sk-test/key&with\odd*chars`
@@ -358,5 +361,40 @@ func TestReview_BadSettings(t *testing.T) {
 				t.Error("podman was called")
 			}
 		})
+	}
+}
+
+func TestConfig_Limits(t *testing.T) {
+	t.Parallel()
+	content, err := os.ReadFile("config/agent-config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Tools struct {
+			Allowed   []string
+			Workspace string
+			Exec      struct {
+				Timeout   int
+				MaxOutput int `yaml:"max_output"`
+			}
+		}
+		Loop struct {
+			MaxIterations  int `yaml:"max_iterations"`
+			MaxResultBytes int `yaml:"max_result_bytes"`
+		}
+	}
+	if err := yaml.Unmarshal(content, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"exec", "read_file"}; !slices.Equal(cfg.Tools.Allowed, want) {
+		t.Errorf("allowed tools = %v, want %v", cfg.Tools.Allowed, want)
+	}
+	if cfg.Tools.Workspace != "/src" {
+		t.Errorf("workspace = %q", cfg.Tools.Workspace)
+	}
+	got := []int{cfg.Tools.Exec.Timeout, cfg.Tools.Exec.MaxOutput, cfg.Loop.MaxIterations, cfg.Loop.MaxResultBytes}
+	if want := []int{600, 60000, 150, 65536}; !slices.Equal(got, want) {
+		t.Errorf("limits = %v, want %v", got, want)
 	}
 }

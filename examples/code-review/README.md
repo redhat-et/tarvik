@@ -1,0 +1,73 @@
+# Code review agent
+
+Reviews the changes of a branch with Tarvik and any OpenAI-compatible model,
+and writes the review to a Markdown file. The agent can build and run the
+project, so it can prove the problems that it reports.
+
+## Set up
+
+Build the image from the root of the repository. It has Tarvik, Git, and tools
+for Go and Rust projects:
+
+```bash
+make image-reviewer
+```
+
+Put the settings of the model into a file outside of any repository:
+
+```bash
+LLM_BASE_URL=https://models.example.com/v1
+LLM_MODEL=my-model
+LLM_API_KEY=my-key
+```
+
+## Review a branch
+
+```bash
+examples/code-review/review.sh --repo ~/work/my-project \
+  --base main --env-file ~/.config/llm.env --task notes.md
+```
+
+The script prints the path of the finished review. All messages go to stderr.
+
+| Option | Meaning | Default |
+| ------ | ------- | ------- |
+| `--repo` | Repository | Current directory |
+| `--base` | Branch or commit to compare with | `main` |
+| `--head` | Branch or commit to review | `HEAD` |
+| `--task` | File with notes for the reviewer | None |
+| `--model` | Model | `LLM_MODEL` |
+| `--config` | Tarvik config directory | [`config/`](config/) |
+| `--image` | Container image, for projects that need other tools | `localhost/tarvik-reviewer:latest` |
+| `--env-file` | Shell file with the model's settings | The environment |
+| `--out` | Directory for the results | A new one in `~/.local/state/tarvik-review/` |
+
+Use the notes to name files or problems to look at, and decisions that the
+reviewer should accept.
+
+| Result | Content |
+| ------ | ------- |
+| `review.md` | The review |
+| `findings.md` | Findings, written while the agent works |
+| `trace.log` | Steps, tokens and errors |
+| `prompt.md` | The task that the agent got |
+
+The exit code is 0 for a finished review, 1 if the review failed or is
+incomplete, and 2 for wrong options or settings. After an incomplete review,
+look at `findings.md`.
+
+## Use it from a coding agent
+
+1. Commit the changes. The script doesn't review uncommitted ones.
+2. Write the notes, and run the script in the background.
+3. Read the file at the printed path.
+4. Check each finding against the code before you change anything. Reviewers
+   can be wrong.
+
+## Limits
+
+- **Review only branches that you trust.** The agent runs the project's code in
+  a container without access to your repository. But that code can use the
+  network and read the model's key.
+- The project's code and its command output go to the model server.
+- A review stops after 150 steps or one hour.
