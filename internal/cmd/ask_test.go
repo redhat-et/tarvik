@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -165,6 +166,26 @@ func TestAsk_LoopErrorNonZero(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected an error from the provider")
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty", stdout)
+	}
+}
+
+type emptyAskProvider struct{ fakeProvider }
+
+func (p *emptyAskProvider) Complete(_ context.Context, _, _ string) (string, error) {
+	return " \t\n", nil
+}
+
+func TestAsk_EmptyAnswerFails(t *testing.T) {
+	clearLLMEnv(t)
+	setAskProvider(t, &emptyAskProvider{})
+	stdout, _, err := executeAsk(t, []string{
+		"--config-dir", testConfigDir(t, "summarizer-hr"), "hi",
+	})
+	if err == nil || !strings.Contains(err.Error(), "empty answer") || exitCodeFor(err) != 1 {
+		t.Fatalf("expected nonzero error for empty answer, got %v", err)
 	}
 	if stdout != "" {
 		t.Fatalf("stdout = %q, want empty", stdout)

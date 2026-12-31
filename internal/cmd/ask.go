@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -92,6 +93,9 @@ func runAsk(cmd *cobra.Command, args []string) error {
 	answer, err := rt.Run(ctx, messages, hook)
 	if err != nil {
 		return err
+	}
+	if strings.TrimSpace(answer) == "" {
+		return errors.New("LLM returned an empty answer")
 	}
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), answer)
 	return nil
