@@ -15,6 +15,7 @@ Usage: review.sh [options]
   --image NAME     container image (default: localhost/tarvik-reviewer:latest)
   --env-file FILE  shell file with LLM_BASE_URL, LLM_MODEL and LLM_API_KEY
   --out DIR        directory for the results
+  --deep           plan the review, then use a separate agent for each area
 EOF
 }
 
@@ -31,10 +32,12 @@ config=$here/config
 image=localhost/tarvik-reviewer:latest
 env_file=
 out=
+deep=
 
 while [ $# -gt 0 ]; do
     case $1 in
         -h|--help) usage; exit 0 ;;
+        --deep) deep=1; shift ;;
         --repo|--base|--head|--task|--model|--config|--image|--env-file|--out)
             [ $# -ge 2 ] && [ -n "$2" ] || bad "$1 needs a value"
             case $1 in
@@ -88,23 +91,30 @@ name=$(basename "$repo")
 [ -n "$out" ] || out=${XDG_STATE_HOME:-$HOME/.local/state}/tarvik-review/$name-${head_sha:0:9}-$(date +%Y%m%d-%H%M%S)-$$
 mkdir -p "$out"
 out=$(cd "$out" && pwd -P)
-: > "$out/findings.md"
 
-# The agent works in a copy that has only the history up to the head commit.
-copy=$(mktemp -d "${TMPDIR:-/tmp}/tarvik-review.XXXXXX")
-copy=$(cd "$copy" && pwd -P)
+# Each agent works in its own copy, which has only the history up to the head
+# commit.
+work=$(mktemp -d "${TMPDIR:-/tmp}/tarvik-review.XXXXXX")
+work=$(cd "$work" && pwd -P)
+jobs=
 cleanup() {
-    chmod -R u+w "$copy" 2>/dev/null || true
-    rm -rf "$copy"
+    trap - EXIT
+    # shellcheck disable=SC2086 # a list of process IDs
+    [ -z "$jobs" ] || { kill $jobs 2>/dev/null; wait; } || true
+    chmod -R u+w "$work" 2>/dev/null || true
+    rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-git -C "$copy" init -q
-git -C "$copy" fetch -q "$repo" "$head_sha"
-git -C "$copy" -c advice.detachedHead=false checkout -q "$head_sha"
 
-{
+# SELinux labels. Several agents share the config directory.
+private='' shared=''
+if [ "$(uname -s)" = Linux ]; then
+    private=:Z shared=,z
+fi
+
+facts() {
     printf 'Review one change of the project "%s". The project is in /src.\n\n' "$name"
     printf 'Base: %s\nHead: %s (checked out)\n\n' "$base_sha" "$head_sha"
     # shellcheck disable=SC2016 # the backquotes are Markdown
@@ -114,37 +124,149 @@ git -C "$copy" -c advice.detachedHead=false checkout -q "$head_sha"
         printf '\n## Notes from the caller\n\n'
         cat "$task"
     fi
-} > "$out/prompt.md"
+}
 
-# SELinux labels. Several reviews can share the config directory.
-private='' shared=''
-if [ "$(uname -s)" = Linux ]; then
-    private=:Z shared=,z
-fi
+# run_agent DIR runs one agent with the task in DIR/prompt.md. DIR is /out in
+# the container. It fails if the agent fails or gives no answer.
+run_agent() {
+    local dir=$1 copy status=0 child
+    copy=$(mktemp -d "$work/copy.XXXXXX")
+    git -C "$copy" init -q
+    git -C "$copy" fetch -q "$repo" "$head_sha"
+    git -C "$copy" -c advice.detachedHead=false checkout -q "$head_sha"
+    : > "$dir/findings.md"
+
+    podman run --rm --init --cap-drop=all --security-opt=no-new-privileges \
+        --timeout 7200 \
+        --env LLM_PROVIDER --env LLM_BASE_URL --env LLM_MODEL --env LLM_API_KEY \
+        --volume "$copy:/src$private" \
+        --volume "$dir:/out$private" \
+        --volume "$config:/config/agent:ro$shared" \
+        "$image" \
+        tarvik ask --trace --config-dir /config/agent --workspace /src \
+        --llm-max-tokens 32768 --llm-timeout 600 \
+        "$(cat "$dir/prompt.md")" \
+        > "$dir/review.md" 2> "$dir/trace.log" &
+    child=$!
+    trap 'kill "$child" 2>/dev/null' TERM
+    wait "$child" || status=$?
+    trap - TERM
+
+    # The script reads these files outside of the container, so it must not
+    # follow links that the agent made.
+    find "$dir" -type l -delete
+    # The agent or a program that it ran may have printed the key.
+    find "$dir" -type f -exec perl -pi -e 's/\Q$ENV{LLM_API_KEY}\E/[key]/g' {} +
+    [ "$status" -eq 0 ] && grep -q '[^[:space:]]' "$dir/review.md"
+}
+
+# start DIR runs an agent in the background and sets job to its process ID.
+start() {
+    run_agent "$1" &
+    job=$!
+    jobs="$jobs $job"
+}
+
+failed() {
+    note "$1:"
+    tail -n 3 "$2/trace.log" >&2 || true
+    if [ -s "$2/findings.md" ]; then
+        note "findings so far: $2/findings.md"
+    fi
+}
 
 note "reviewing $name ${base_sha:0:9}..${head_sha:0:9} with $LLM_MODEL; results in $out"
-status=0
-podman run --rm --init --cap-drop=all --security-opt=no-new-privileges \
-    --timeout 7200 \
-    --env LLM_PROVIDER --env LLM_BASE_URL --env LLM_MODEL --env LLM_API_KEY \
-    --volume "$copy:/src$private" \
-    --volume "$out:/out$private" \
-    --volume "$config:/config/agent:ro$shared" \
-    "$image" \
-    tarvik ask --trace --config-dir /config/agent --workspace /src \
-    --llm-max-tokens 32768 --llm-timeout 600 \
-    "$(cat "$out/prompt.md")" \
-    > "$out/review.md" 2> "$out/trace.log" || status=$?
 
-# The agent or a program that it ran may have printed the key.
-perl -pi -e 's/\Q$ENV{LLM_API_KEY}\E/[key]/g' "$out"/*.md "$out/trace.log"
-
-if [ "$status" -ne 0 ] || ! grep -q '[^[:space:]]' "$out/review.md"; then
-    note "review incomplete (exit code $status):"
-    tail -n 3 "$out/trace.log" >&2
-    if [ -s "$out/findings.md" ]; then
-        note "findings so far: $out/findings.md"
+if [ -z "$deep" ]; then
+    facts > "$out/prompt.md"
+    start "$out"
+    if ! wait "$job"; then
+        failed "review incomplete" "$out"
+        exit 1
     fi
+    printf '%s\n' "$out/review.md"
+    exit
+fi
+
+# Step 1: one agent reads the change and writes a task for each area.
+mkdir -p "$out/plan"
+{
+    printf 'Step: plan. Load the skill "review-plan" and follow it.\n\n'
+    facts
+} > "$out/plan/prompt.md"
+start "$out/plan"
+if ! wait "$job"; then
+    failed "review incomplete, the plan failed" "$out/plan"
+    exit 1
+fi
+
+# Step 2: one agent for each area, all at the same time.
+areas=
+pids=
+for n in 1 2 3 4 5; do
+    [ -s "$out/plan/area-$n.md" ] || continue
+    mkdir -p "$out/area-$n"
+    {
+        printf 'Step: area %s of a larger review. Load the skill "code-review" and follow it.\n' "$n"
+        printf 'Other reviewers work on the other areas. Review only the area below.\n\n'
+        facts
+        printf '\n## Your area\n\n'
+        cat "$out/plan/area-$n.md"
+    } > "$out/area-$n/prompt.md"
+    start "$out/area-$n"
+    areas="$areas $n"
+    pids="$pids $job"
+done
+if [ -z "$areas" ]; then
+    note "review incomplete: the plan has no areas, see $out/plan/review.md"
+    exit 1
+fi
+for file in "$out/plan"/area-*.md; do
+    case $file in
+        */area-[1-5].md) ;;
+        *) note "the plan has more than 5 areas; not reviewed: $file" ;;
+    esac
+done
+note "reviewing areas:$areas"
+
+# Step 3: one agent checks and joins the results.
+mkdir -p "$out/summary/areas"
+incomplete=
+# shellcheck disable=SC2086 # a list of process IDs, in the order of the areas
+set -- $pids
+for n in $areas; do
+    result=$out/summary/areas/area-$n.md
+    if wait "$1"; then
+        cat "$out/area-$n/review.md" > "$result"
+    else
+        failed "area $n is incomplete" "$out/area-$n"
+        incomplete=1
+        {
+            printf 'This review is incomplete: the agent stopped before its answer. Findings so far:\n\n'
+            cat "$out/area-$n/findings.md"
+        } > "$result"
+    fi
+    {
+        printf '# Area %s\n\n' "$n"
+        cat "$out/area-$n/findings.md"
+        printf '\n'
+    } >> "$work/findings.md"
+    shift
+done
+cp "$work/findings.md" "$out/findings.md"
+{
+    printf 'Step: summary. Load the skill "review-summary" and follow it.\n\n'
+    facts
+} > "$out/summary/prompt.md"
+start "$out/summary"
+if ! wait "$job"; then
+    failed "review incomplete, the summary failed" "$out/summary"
+    note "reviews of the areas: $out/summary/areas"
+    exit 1
+fi
+cp "$out/summary/review.md" "$out/review.md"
+if [ -n "$incomplete" ]; then
+    note "the review without the incomplete areas: $out/review.md"
     exit 1
 fi
 printf '%s\n' "$out/review.md"
