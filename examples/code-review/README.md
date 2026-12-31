@@ -70,6 +70,25 @@ The results of the steps are in the folders `plan/`, `area-1/` and so on, and
 `summary/`. If a step fails, the review contains what the others found, and
 the exit code is 1.
 
+## How good is it?
+
+We tried it with GLM-5.3 on three finished changes of a small Rust project with
+tests in Go. Earlier reviews had found 12 problems in them.
+
+| | One agent | Three steps |
+| --- | --- | --- |
+| Known problems found, all three changes together | 0 or 1 of 12 | 7 of 12 |
+| Reviews that failed | 0 of 12 | 2 of 8 |
+| Time for one review | 19 to 42 minutes | 49 to 94 minutes |
+
+The number of problems counts only finished reviews. One review failed because
+the planner lost its way, which is fixed now. The other one got an empty answer
+from the model server, which can still happen: start it again.
+
+The reviews in three steps also found new problems, mostly rules without a
+good test. We found no false claim among them, but about one in five was a
+matter of opinion. Two reviews of the same change find different problems.
+
 ## Exit codes
 
 The exit code is 0 for a finished review, 1 if the review failed or is
