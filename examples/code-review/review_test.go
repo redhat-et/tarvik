@@ -48,6 +48,8 @@ git -C "$src" log --all --format=%s > "$FAKE_DIR/log"
 case ${FAKE_MODE:-ok}/$step in
   hang/area-*) echo $$ > "$FAKE_DIR/pid-$step"; exec sleep 60 ;;
   noareas/plan) echo 'nothing to do'; exit ;;
+  badplan/plan) echo 'check one' > "$out/area-1.md"; exit 1 ;;
+  emptyplan/plan) exit 1 ;;
   link/plan) ln -s "$FAKE_DIR/host-secret" "$out/area-1.md"; echo 'check two' > "$out/area-2.md"; echo planned; exit ;;
   many/plan) for i in 1 2 3 4 5 6 7; do echo "check $i" > "$out/area-$i.md"; done; echo planned; exit ;;
   */plan) echo 'check one' > "$out/area-1.md"; echo 'check two' > "$out/area-2.md"; echo "planned $LLM_API_KEY"; exit ;;
@@ -528,6 +530,29 @@ func TestDeep_NoAreas(t *testing.T) {
 	wantContains(t, "stderr", r.stderr, "no areas")
 	if got := f.steps(); !slices.Equal(got, []string{"plan"}) {
 		t.Errorf("steps = %v", got)
+	}
+}
+
+// The planner may run out of rounds after it wrote areas.
+func TestDeep_PlanFails(t *testing.T) {
+	t.Parallel()
+	for mode, want := range map[string][]string{
+		"badplan":   {"area-1", "plan", "summary"},
+		"emptyplan": {"plan"},
+	} {
+		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			r := f.run([]string{"FAKE_MODE=" + mode}, "--deep")
+			wantCode(t, r, 1)
+			if r.stdout != "" {
+				t.Errorf("stdout = %q", r.stdout)
+			}
+			wantContains(t, "stderr", r.stderr, "the plan is incomplete")
+			if got := f.steps(); !slices.Equal(got, want) {
+				t.Errorf("steps = %v, want %v", got, want)
+			}
+		})
 	}
 }
 

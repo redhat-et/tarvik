@@ -197,9 +197,11 @@ mkdir -p "$out/plan"
     facts
 } > "$out/plan/prompt.md"
 start "$out/plan"
+incomplete=
 if ! wait "$job"; then
-    failed "review incomplete, the plan failed" "$out/plan"
-    exit 1
+    # It may have run out of rounds after it wrote some areas.
+    failed "the plan is incomplete" "$out/plan"
+    incomplete=1
 fi
 
 # Step 2: one agent for each area, all at the same time.
@@ -233,7 +235,6 @@ note "reviewing areas:$areas"
 
 # Step 3: one agent checks and joins the results.
 mkdir -p "$out/summary/areas"
-incomplete=
 # shellcheck disable=SC2086 # a list of process IDs, in the order of the areas
 set -- $pids
 for n in $areas; do
@@ -268,7 +269,7 @@ if ! wait "$job"; then
 fi
 cp "$out/summary/review.md" "$out/review.md"
 if [ -n "$incomplete" ]; then
-    note "the review without the incomplete areas: $out/review.md"
+    note "review incomplete, see the messages above: $out/review.md"
     exit 1
 fi
 printf '%s\n' "$out/review.md"
