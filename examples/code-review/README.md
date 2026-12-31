@@ -4,6 +4,10 @@ Reviews the changes of a branch with Tarvik and any OpenAI-compatible model,
 and writes the review to a Markdown file. The agent can build and run the
 project, so it can prove the problems that it reports.
 
+**This is an experiment.** It shows how to build a larger job from several small
+agents. It misses problems and is slow, see [How good is it?](#how-good-is-it).
+Use it as a second opinion, not as your only review.
+
 ## Set up
 
 Build the image from the root of the repository. It has Tarvik, Git, and tools
