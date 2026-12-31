@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -271,5 +272,56 @@ func TestProvider_AcceptsPlaceholderKey(t *testing.T) {
 	}
 	if gotPath != "/chat/completions" {
 		t.Fatalf("path = %q, want /chat/completions", gotPath)
+	}
+}
+
+func TestStreamWithToolsBrokenResponse(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body string
+		want string
+	}{
+		{"empty", "", "without a final answer"},
+		{"done only", "data: [DONE]\n\n", "without a final answer"},
+		{"role only", "data: {\"choices\":[{\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n", "without a final answer"},
+		{"server error", "data: {\"error\":{\"message\":\"backend died\",\"code\":500}}\n\n", "backend died"},
+		{"server error after text", "data: {\"choices\":[{\"delta\":{\"content\":\"partial\"}}]}\n\ndata: {\"error\":{\"message\":\"backend died\"}}\n\n", "backend died"},
+		{"truncated chunk", "data: {\"choices\":[", "malformed SSE chunk"},
+		{"incomplete tool call", "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"function\":{\"name\":\"noop\",\"arguments\":\"{}\"}}]}}]}\n\n", "without a finish reason"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "text/event-stream")
+				_, _ = fmt.Fprint(w, tc.body)
+			}))
+			defer server.Close()
+			provider := newTestProvider(server.URL, server.Client())
+			var events []llm.StreamEvent
+			resp, err := provider.StreamWithTools(context.Background(), []llm.Message{{Role: "user", Content: "hello"}}, nil, func(e llm.StreamEvent) { events = append(events, e) })
+			if err == nil || !strings.Contains(err.Error(), tc.want) || resp != nil {
+				t.Fatalf("response = %+v, error = %v; want error containing %q", resp, err, tc.want)
+			}
+			if len(events) == 0 || events[len(events)-1].Type != llm.StreamEventError || !strings.Contains(events[len(events)-1].Content, tc.want) {
+				t.Fatalf("missing final error event: %+v", events)
+			}
+			for _, event := range events {
+				if event.Type == llm.StreamEventDone {
+					t.Fatal("unexpected success event")
+				}
+			}
+		})
+	}
+}
+
+func TestStreamWithToolsTextWithoutFinishReason(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = fmt.Fprint(w, "data: {\"choices\":[{\"delta\":{\"content\":\"answer\"},\"finish_reason\":null}]}\n\ndata: [DONE]\n\n")
+	}))
+	defer server.Close()
+	provider := newTestProvider(server.URL, server.Client())
+	resp, err := provider.StreamWithTools(context.Background(), []llm.Message{{Role: "user", Content: "hello"}}, nil, nil)
+	if err != nil || resp.Content != "answer" || resp.StopReason != llm.StopReasonEndTurn {
+		t.Fatalf("response = %+v, error = %v", resp, err)
 	}
 }

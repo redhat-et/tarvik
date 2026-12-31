@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -121,6 +120,9 @@ type openAIStreamChunk struct {
 		FinishReason *string `json:"finish_reason"`
 	} `json:"choices"`
 	Usage *openAIUsage `json:"usage,omitempty"`
+	Error *struct {
+		Message string `json:"message"`
+	} `json:"error,omitempty"`
 }
 
 // openAIStreamToolDelta represents an incremental tool call delta in a streaming response.
@@ -411,6 +413,14 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		return nil, fmt.Errorf("%s", errMsg)
 	}
 
+	streamFailure := func(err error) (*llm.Response, error) {
+		if onEvent != nil {
+			onEvent(llm.StreamEvent{Type: llm.StreamEventError, Content: err.Error()})
+		}
+		span.SetStatus(codes.Error, err.Error())
+		return nil, err
+	}
+
 	// Parse SSE stream
 	var contentBuf, reasoningContent, reasoning strings.Builder
 	var finishReason string
@@ -453,8 +463,10 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 		data := strings.TrimPrefix(line, "data: ")
 		var chunk openAIStreamChunk
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-			slog.Debug("skipping malformed SSE chunk", "error", err, "data", data)
-			continue
+			return streamFailure(fmt.Errorf("malformed SSE chunk: %w", err))
+		}
+		if chunk.Error != nil {
+			return streamFailure(fmt.Errorf("model stream error: %s", chunk.Error.Message))
 		}
 
 		if len(chunk.Choices) == 0 {
@@ -511,14 +523,17 @@ func (p *OpenAICompatProvider) StreamWithTools(ctx context.Context,
 	}
 
 	if err := scanner.Err(); err != nil {
-		if onEvent != nil {
-			onEvent(llm.StreamEvent{
-				Type:    llm.StreamEventError,
-				Content: fmt.Sprintf("stream read error: %v", err),
-			})
+		return streamFailure(fmt.Errorf("stream read error: %w", err))
+	}
+	if finishReason == "" {
+		// Some compatible servers omit the finish reason after a text answer.
+		// Never treat an empty stream or an unfinished tool call as successful.
+		if len(toolCalls) != 0 {
+			return streamFailure(fmt.Errorf("stream ended without a finish reason for a tool call"))
 		}
-		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("stream read error: %w", err)
+		if strings.TrimSpace(contentBuf.String()) == "" {
+			return streamFailure(fmt.Errorf("stream ended without a final answer or finish reason"))
+		}
 	}
 
 	// Build response
